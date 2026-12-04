@@ -21,7 +21,7 @@
   <meta name="twitter:title" content="Stuck in Your Career? Free 5-Minute Assessment | GAP Profile&#8482;" />
   <meta name="twitter:description" content="Know your next career move but keep putting it off? Explore what&#39;s holding you back and choose a manageable next step. Free, five minutes, no account." />
   <link rel="canonical" href="https://gapprofile.co.uk/" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"GAP Profile","url":"https://gapprofile.co.uk/","inLanguage":"en-GB","author":{"@type":"Person","name":"Joe Markland","jobTitle":"Career coach","url":"https://joemarkland.co.uk"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"GAP Profile","url":"https://gapprofile.co.uk/","inLanguage":"en-GB","author":{"@type":"Person","name":"Joe Markland","jobTitle":"Career Coach","url":"https://joemarkland.co.uk"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <style>
@@ -62,14 +62,14 @@
         <li><strong>It’s specific to your situation.</strong> You name the career move you’re stuck on, and the questions are about that specific step.</li>
         <li><strong>Your answers stay with you.</strong> They’re worked out in your browser and never sent to me. No account. No newsletter.</li>
       </ul>
-      <p>The careers advice you’ve been given probably isn’t wrong. It’s just not reaching the bit that’s stuck. There’s a gap between knowing what to do and actually doing it, and it’s almost never laziness. It’s something more specific, and usually easier to work on once you can actually see it.</p>
+      <p>The careers advice you’ve been given probably isn’t wrong. It’s just not reaching the bit that’s stuck. There’s a gap between knowing what to do and doing it, and something specific is usually sitting in it. That’s easier to work on once you can see it.</p>
       <p>The GAP Profile helps you look for what that is. You name the career move you’re stuck on, answer 23 questions about that specific step, and it reflects back the pattern in your own answers.</p>
       <h2>Informed by research. Designed for action.</h2>
       <p>Most career tools map who you are: your personality, values or strengths. The GAP Profile looks at something else: the gap between knowing your next move and actually making it.</p>
-      <p>It draws on established psychological research into some of the reasons capable people can struggle to act, alongside direct coaching practice. It doesn’t assume every barrier is in your head. What it surfaces is a current pattern in your responses, not a fixed type. And patterns can change.</p>
+      <p>It draws on established psychological research into some of the reasons capable people can struggle to act, alongside direct coaching practice. It doesn’t assume every barrier is in your head. What it surfaces is the pattern in your responses right now, and patterns can change.</p>
       <p><small>A self-reflection tool, not a clinical assessment. Your results reflect patterns in your own responses, and they can change as your situation changes.</small></p>
       <h2>About Joe</h2>
-      <p>I’m Joe Markland, a Career Coach. I hold a Personal Performance Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 qualification in Careers Guidance and Development. My background is in university careers and early-career professional development.</p>
+      <p>I’m Joe Markland, a Career Coach. I hold a Personal Performance Life Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 qualification in Career Guidance and Development. My background is in university careers and early-career professional development.</p>
       <p><small><a href="privacy.html" style="color:#2EC4B6">Privacy</a> · <a href="blog/" style="color:#2EC4B6">Blog</a></small></p>
     </main>
   </div>
@@ -379,7 +379,7 @@ return React.createElement("div", {
 }
 
 // ─── CTA DATA ──────────────────────────────────────────────────────────────────
-const DEBRIEF_URL = "https://calendly.com/joemarkland86";
+const DEBRIEF_URL = "https://calendly.com/joemarkland86/career-coaching-session";
 const NO_PATTERN_COPY = {
     clear: {
         title: "Your answers don’t point to one clear barrier.",
@@ -465,11 +465,11 @@ const SECTIONS = [
         theory: "Lazarus & Folkman, 1984 \u00B7 Krypotos et al., 2015",
         desc: "How risky this feels, and whether that\u2019s holding you back",
         questions: [
-            { id: 6, text: "The worry about this doesn\u2019t stop me thinking straight." },
+            { id: 6, text: "I can think clearly about this, even when I\u2019m worried about it." },
             { id: 7, text: "If this goes wrong, I could recover from it." },
             { id: 8, text: "Deep down, this feels like a risk I can live with." },
             { id: 9, text: "The upside of doing this feels bigger than the risk of getting it wrong." },
-            { id: 10, text: "I\u2019m not putting this off by staying busy with easier things." },
+            { id: 10, text: "I give this my time, even when easier jobs are there." },
         ]
     },
     {
@@ -699,7 +699,7 @@ html,body{background:#1A1F3D;color:#E8EFF6;font-family:'DM Sans',sans-serif;}:ro
 .g-card{background:#222848;border:1px solid #3A4270;border-radius:16px;padding:28px;box-shadow:0 4px 24px rgba(0,0,0,0.25)}
 .g-input{width:100%;background:#1A1F3D;border:1.5px solid #3A4270;border-radius:8px;padding:12px 16px;font-family:'DM Sans',sans-serif;font-size:15px;color:#E8EFF6;outline:none;transition:border-color 0.15s;resize:vertical}
 .g-input:focus{border-color:#8BC7B6;box-shadow:0 0 0 3px rgba(139,199,182,0.15)}
-.g-input::placeholder{color:#4A6580}
+.g-input::placeholder{color:#7F97B0}
 .g-input.g-err{border-color:#EF4444}
 .g-pill{padding:10px 20px;border:1.5px solid #3A4270;border-radius:24px;background:#222848;font-family:'DM Sans',sans-serif;font-size:14px;color:#8BA3BC;cursor:pointer;transition:all 0.18s;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.15)}
 .g-pill:hover{border-color:#4A6580;color:#E8EFF6}
@@ -868,9 +868,9 @@ function TransitionBridge({ onComplete }) {
             return () => clearTimeout(t);
         }
         const t1 = setTimeout(() => setPhase("fading"), 100);
-        const t2 = setTimeout(() => setPhase("text"), 900);
+        const t2 = setTimeout(() => setPhase("text"), 500);
         const t3 = setTimeout(() => { document.body.style.backgroundColor = C.ink; }, 300);
-        const t4 = setTimeout(done, 2400);
+        const t4 = setTimeout(done, 1300);
         return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
     }, [done]);
     const show = phase === "text";
@@ -971,7 +971,7 @@ function ScreenLanding({ dispatch }) {
         } },
             React.createElement("p", { style: {
                 fontSize: 15, color: CW.body, lineHeight: 1.8, marginBottom: 16
-            } }, "The careers advice you\u2019ve been given probably isn\u2019t wrong. It\u2019s just not reaching the bit that\u2019s stuck. There\u2019s a gap between knowing what to do and actually doing it, and it\u2019s almost never laziness. It\u2019s something more specific, and usually easier to work on once you can actually see it."),
+            } }, "The careers advice you\u2019ve been given probably isn\u2019t wrong. It\u2019s just not reaching the bit that\u2019s stuck. There\u2019s a gap between knowing what to do and doing it, and something specific is usually sitting in it. That\u2019s easier to work on once you can see it."),
             React.createElement("p", { style: {
                 fontSize: 15, color: CW.text, lineHeight: 1.8, fontWeight: 500
             } }, "The GAP Profile helps you look for what that is. You name the career move you\u2019re stuck on, answer 23 questions about that specific step, and it reflects back the pattern in your own answers.")
@@ -988,7 +988,7 @@ function ScreenLanding({ dispatch }) {
             } }, "Most career tools map who you are: your personality, values or strengths. The GAP Profile looks at something else: the gap between knowing your next move and actually making it."),
             React.createElement("p", { style: {
                 fontSize: 15, color: CW.body, lineHeight: 1.8
-            } }, "It draws on established psychological research into some of the reasons capable people can struggle to act, alongside direct coaching practice. It doesn\u2019t assume every barrier is in your head. What it surfaces is a current pattern in your responses, not a fixed type. And patterns can change.")
+            } }, "It draws on established psychological research into some of the reasons capable people can struggle to act, alongside direct coaching practice. It doesn\u2019t assume every barrier is in your head. What it surfaces is the pattern in your responses right now, and patterns can change.")
             ,React.createElement(AboutJoe, null)
         ),
         React.createElement("div", { className: "g-fu g-d4" },
@@ -1111,7 +1111,7 @@ function ScreenSection({ section, stepIdx, responses, dispatch, isMobile }) {
                 React.createElement("span", { style: { color: btnFor(section.color).fg, fontWeight: 800, fontSize: 13 } }, section.abbr)),
             React.createElement("div", { style: { flex: 1 } },
                 React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 3 } },
-                    React.createElement("p", { style: { fontSize: 11, color: C.dim, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" } }, section.theory),
+                    React.createElement("span", null),
                     React.createElement("p", { style: { fontSize: 11, color: allAnswered ? C.text : C.dim, fontWeight: 700, letterSpacing: "0.06em" } }, `${answered} / ${section.questions.length}`)),
                 React.createElement("h2", { style: { fontFamily: "Instrument Serif, Georgia, serif", fontSize: 22,
                         color: C.text, marginBottom: 2 } }, section.label),
@@ -1217,7 +1217,7 @@ function StickyBookingCTA({ primary, primaryColor, targetRef }) {
                 width: "100%", maxWidth: 480, border: "none", borderRadius: 0,
                 padding: "14px 20px", background: C.cta, color: CW.text,
                 fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer",
-            } }, `Get ${cta.workbookTitle} \u00B7 \u00A39.99 \u2192`)), document.body);
+            } }, `View the workbook \u00B7 \u00A39.99 \u2192`)), document.body);
 }
 // ─── ACCORDION ─────────────────────────────────────────────────────────────────
 function Accordion({ title, children }) {
@@ -1242,7 +1242,7 @@ function AboutJoe() {
         React.createElement("p", { style: { fontSize: 12, fontWeight: 700, color: CW.text, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10, display: "flex", alignItems: "center", gap: 10 } },
             React.createElement("span", { "aria-hidden": "true", style: { width: 7, height: 7, borderRadius: "50%", background: C.cta, flexShrink: 0 } }), "About Joe"),
         React.createElement("p", { style: { fontSize: 14, color: CW.body, lineHeight: 1.7 } },
-            "I\u2019m Joe Markland, a Career Coach. I hold a Personal Performance Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 qualification in Careers Guidance and Development. My background is in university careers and early-career professional development."));
+            "I\u2019m Joe Markland, a Career Coach. I hold a Personal Performance Life Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 qualification in Career Guidance and Development. My background is in university careers and early-career professional development."));
 }
 function SessionOption() {
     return React.createElement("div", { style: { marginTop: 16, background: CW.text, borderRadius: 14, padding: "26px 24px", display: "flex", flexDirection: "column", gap: 14 } },
@@ -1250,13 +1250,13 @@ function SessionOption() {
             React.createElement("p", { style: { fontSize: 12, fontWeight: 700, color: C.mint, letterSpacing: "0.1em", textTransform: "uppercase", lineHeight: 1.4 } }, "Career Coaching Session"),
             React.createElement("p", { style: { fontFamily: "Instrument Serif, Georgia, serif", fontSize: 26, color: "#FFFFFF", lineHeight: 1, flexShrink: 0 } }, "\u00A3125")),
         React.createElement("p", { style: { fontSize: 15, color: "#CFD0D9", lineHeight: 1.65 } },
-            "Bring a career decision, a conversation you are putting off or a move you want to explore. In 60 minutes on Zoom, we can examine your assumptions and circumstances and work through what you want to do next. You can book with or without a GAP Profile result."),
+            "Bring a career decision, a conversation you’re putting off or a move you want to explore. In 60 minutes on Zoom, we’ll look at the assumptions and circumstances around it, and work out what you want to do next. If you’d like, we can start from your results."),
         React.createElement("a", {
             href: DEBRIEF_URL,
             target: "_blank",
             rel: "noopener noreferrer",
             style: { alignSelf: "flex-start", padding: "13px 22px", background: C.cta, color: CW.text, fontWeight: 700, fontSize: 15, borderRadius: 0, textDecoration: "none", marginTop: 2 }
-        }, "Book a session \u2192"));
+        }, "Book a Career Coaching Session \u2192"));
 }
 function NextSteps({ primary, archColor, scores, question }) {
     const cta = CTA_DATA[primary];
@@ -1322,7 +1322,7 @@ function NoPatternNextSteps({ lowDims, noneLow }) {
         target: "_blank",
         rel: "noopener noreferrer",
         style: { color: CW.text, fontWeight: 700, textDecoration: "underline" }
-    }, "Book a session →");
+    }, "Book a Career Coaching Session →");
     if (noneLow) {
         return React.createElement("div", { className: "g-fu g-d4", style: { marginBottom: 24, textAlign: "center" } },
             React.createElement("p", { style: { fontSize: 14, color: CW.body, lineHeight: 1.7 } },
@@ -1349,7 +1349,7 @@ function NoPatternNextSteps({ lowDims, noneLow }) {
                         target: "_blank",
                         rel: "noopener noreferrer",
                         style: { display: "block", textAlign: "center", padding: "11px 16px", background: C.cta, color: CW.text, fontWeight: 700, fontSize: 14, borderRadius: 0, textDecoration: "none" }
-                    }, "Get the workbook →"));
+                    }, "View the workbook →"));
             })),
         React.createElement("p", { style: { fontSize: 14, color: CW.body, lineHeight: 1.7, textAlign: "center" } },
             "Or if it feels tangled, a 60-minute session is where we work out which one to move on first. ",
@@ -1519,7 +1519,7 @@ function ScreenResults({ state, dispatch }) {
                 ". Bigger moves tend to ask more of you, so a middling score may matter more here than it would for a small adjustment.")),
         oe < 5 && React.createElement("div", { className: "g-fu g-d3", style: { marginBottom: 24, background: "rgba(245,158,11,0.05)", border: "1px solid rgba(245,158,11,0.15)", borderRadius: 10, padding: "16px 20px" } },
             React.createElement("p", { style: { fontSize: 14, color: CW.muted, fontStyle: "italic", lineHeight: 1.7 } },
-                "One thing in your answers worth noting: part of what\u2019s holding you back may be uncertainty about whether this action will actually get you the result you want, not just whether you can do it.")),
+                "One thing in your answers worth noting: part of what\u2019s holding you back may be uncertainty about whether this move will get you the result you want.")),
         secArch && React.createElement("div", { className: "g-fu g-d3", style: { marginBottom: 24, background: CW.surface, border: "1px solid " + CW.border, borderLeft: `4px solid ${secArch.color}`, borderRadius: 16, padding: "24px 28px", boxShadow: "0 1px 3px rgba(0,0,0,0.04)" } },
             React.createElement("p", { style: { fontSize: 11, fontWeight: 700, color: inkFor(secArch.color), letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 } }, "A second pattern"),
             React.createElement("h3", { style: { fontFamily: "Instrument Serif, Georgia, serif", fontSize: 20, color: CW.text, marginBottom: 10 } }, secArch.label),
@@ -1562,7 +1562,7 @@ function ScreenResults({ state, dispatch }) {
                     React.createElement("p", { style: { fontSize: 14, color: CW.body, lineHeight: 1.7, borderTop: `1px solid ${CW.border}`, paddingTop: 14 } }, "Joe Markland is a Career Coach specialising in the knowing-doing gap: the pattern where capable people know what they should do but aren't doing it. The GAP Profile is his assessment tool, built from direct work with graduates and early-career professionals at exactly this point.")))),
         React.createElement("p", { style: { fontSize: 11, color: CW.dim, textAlign: "center",
                 maxWidth: 440, margin: "32px auto 4px", lineHeight: 1.65 } },
-            "A self-report reflection tool, not a clinical assessment. Scores reflect your current patterns, not fixed traits, and can shift as your situation changes. Best used as a starting point for reflection."),
+            "A self-report reflection tool, not a clinical assessment. Scores reflect your answers right now, and can shift as your situation changes. Best used as a starting point for reflection."),
         React.createElement("div", { style: { textAlign: "center", marginBottom: 8 } }, React.createElement("p", { style: { fontSize: 12, marginTop: 10 } }, React.createElement("a", { href: "privacy.html", style: { color: CW.muted, textDecoration: "underline" } }, "Privacy"))),
         React.createElement("div", { style: { textAlign: "center" } },
             React.createElement("button", { onClick: () => { clearSession(); dispatch({ type: "RETAKE" }); }, style: { background: "none", border: "none", fontSize: 13, color: CW.muted, cursor: "pointer", textDecoration: "none", letterSpacing: "0.02em" } }, "\u2190 Retake from the start")),
