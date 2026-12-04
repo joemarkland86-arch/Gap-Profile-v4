@@ -617,7 +617,7 @@ const STORAGE_KEY = "gap-profile-v1";
 // ─── COMPLETION TRACKING ──────────────────────────────────────────────────────
 // Counts completed assessments in a Google Sheet. Sends only a random attempt ID;
 // the Apps Script records the time. Leave empty to switch tracking off.
-const TRACKING_URL = "";
+const TRACKING_URL = "https://script.google.com/macros/s/AKfycbylLfzovGhx7kn01mAjuh6EdWM0PllLMdV7yuEVAnzQL9Keih9D0E-ps1FiBBIbxB1j/exec";
 function newAttemptId() {
     try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (_) { }
     return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
