@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <title>Stuck in Your Career? Free 5-Minute Assessment | GAP Profile&#8482;</title>
   <meta name="description" content="Know your next career move but keep putting it off? Explore what&#39;s holding you back and choose a manageable next step. Free, five minutes, no account." />
   <meta property="og:title" content="Stuck in Your Career? Free 5-Minute Assessment | GAP Profile&#8482;" />
@@ -21,9 +21,8 @@
   <meta name="twitter:title" content="Stuck in Your Career? Free 5-Minute Assessment | GAP Profile&#8482;" />
   <meta name="twitter:description" content="Know your next career move but keep putting it off? Explore what&#39;s holding you back and choose a manageable next step. Free, five minutes, no account." />
   <link rel="canonical" href="https://gapprofile.co.uk/" />
+  <link href="/fonts/fonts.css" rel="stylesheet" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"GAP Profile","url":"https://gapprofile.co.uk/","inLanguage":"en-GB","author":{"@type":"Person","name":"Joe Markland","jobTitle":"Career Coach","url":"https://joemarkland.co.uk"}}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
     html,body,#root{min-height:100vh;background:#1A1F3D;}
@@ -74,8 +73,8 @@
     </main>
   </div>
 
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
+  <script src="/vendor/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
+  <script src="/vendor/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
 
   <script>
     if (!window.React || !window.ReactDOM) {
@@ -379,7 +378,12 @@ return React.createElement("div", {
 }
 
 // ─── CTA DATA ──────────────────────────────────────────────────────────────────
-const DEBRIEF_URL = "https://calendly.com/joemarkland86/career-coaching-session";
+const SESSION_URL = "https://calendly.com/joemarkland86/career-coaching-session";
+// Tags booking and workbook links so Calendly and Payhip can show which result someone came from.
+const PATTERN_SLUGS = { se: "capable-doubter", ps: "safety-seeker", ia: "unclaimed-self", rr: "overdrawn-self" };
+function trackedUrl(url, content) {
+    return url + (url.indexOf("?") < 0 ? "?" : "&") + "utm_source=gapprofile&utm_medium=results&utm_content=" + encodeURIComponent(content);
+}
 const NO_PATTERN_COPY = {
     clear: {
         title: "Your answers don’t point to one clear barrier.",
@@ -584,8 +588,8 @@ const INITIAL = {
     transitioning: false,
     ctx: { c1: "", c2: "", c3: "", c4: "" },
     responses: {},
-    email: "", firstName: "", emailSkipped: false,
     attemptId: "",
+    fromLink: false,
     scores: null,
     processingComplete: false,
     resumeBannerVisible: false,
@@ -601,8 +605,6 @@ function reducer(state, action) {
         case "SET_TOAST": return { ...state, toast: action.message };
         case "SET_CTX": return { ...state, ctx: { ...state.ctx, ...action.patch }, ctxErrors: {} };
         case "SET_RESPONSE": return { ...state, responses: { ...state.responses, [action.qid]: action.val } };
-        case "SET_EMAIL": return { ...state, email: action.email };
-        case "SKIP_EMAIL": return { ...state, emailSkipped: true, step: 7 };
         case "COMPUTE_SCORES": return { ...state, scores: computeScores(state.responses), step: 7 };
         case "CLEAR_TOAST": return { ...state, toast: null };
         case "SET_RESUME": return { ...state, resumeBannerVisible: action.val };
@@ -641,7 +643,7 @@ function saveSession(state) {
     try {
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
             step: state.step, ctx: state.ctx, responses: state.responses, attemptId: state.attemptId,
-            email: state.email, firstName: state.firstName, ts: Date.now(),
+            fromLink: state.fromLink, ts: Date.now(),
         }));
     }
     catch (_) { }
@@ -668,9 +670,64 @@ function clearSession() {
     }
     catch (_) { }
 }
+// ─── SAVED RESULTS LINK ────────────────────────────────────────────────────────
+// Results can be kept as a link. Everything sits after the # in the address,
+// which browsers never send to a server, so nothing is stored anywhere.
+// The link is untrusted input: every value is checked before use, and the
+// career move text is only ever rendered as React text.
+const RESULTS_HASH = "#results?";
+const CTX_OPTIONS = {
+    c2: ["<1mo", "1-6mo", "6-12mo", "1yr+"],
+    c3: ["never", "1-2", "3-5", "6+"],
+    c4: ["adjust", "shift", "transition", "reinvention"],
+};
+function makeResultsLink(state) {
+    let answers = "";
+    for (let i = 1; i <= 23; i++) {
+        const v = Number(state.responses[i]);
+        answers += v >= 1 && v <= 5 ? String(v) : "3";
+    }
+    const params = new URLSearchParams({
+        v: "1", a: answers,
+        d: state.ctx.c2 || "", t: state.ctx.c3 || "", s: state.ctx.c4 || "",
+        m: (state.ctx.c1 || "").slice(0, 300),
+    });
+    return location.origin + location.pathname + RESULTS_HASH + params.toString();
+}
+function readResultsLink() {
+    try {
+        if (location.hash.indexOf(RESULTS_HASH) !== 0) return null;
+        const p = new URLSearchParams(location.hash.slice(RESULTS_HASH.length));
+        if (p.get("v") !== "1") return null;
+        const a = p.get("a") || "";
+        if (!/^[1-5]{23}$/.test(a)) return null;
+        const move = (p.get("m") || "").replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, 300);
+        if (!move) return null;
+        const pick = (key, val) => CTX_OPTIONS[key].indexOf(val) >= 0 ? val : "";
+        const responses = {};
+        for (let i = 0; i < 23; i++) responses[i + 1] = Number(a[i]);
+        return {
+            ctx: { c1: move, c2: pick("c2", p.get("d")), c3: pick("c3", p.get("t")), c4: pick("c4", p.get("s")) },
+            responses: responses,
+        };
+    }
+    catch (_) {
+        return null;
+    }
+}
+function clearResultsLink() {
+    try {
+        if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    }
+    catch (_) { }
+}
+function initState(base) {
+    const saved = readResultsLink();
+    if (!saved) return base;
+    return { ...base, ctx: saved.ctx, responses: saved.responses, step: 7, fromLink: true };
+}
 // ─── CSS INJECTION ─────────────────────────────────────────────────────────────
 const GLOBAL_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 html,body{background:#1A1F3D;color:#E8EFF6;font-family:'DM Sans',sans-serif;}:root{--safe-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-reduced-motion:reduce){*.g-fu,*.g-sr,*.g-si{animation:none!important;opacity:1!important;transform:none!important}.g-bar-fill{transition:none!important}.g-pg{animation:none!important}}@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
@@ -1244,7 +1301,7 @@ function AboutJoe() {
         React.createElement("p", { style: { fontSize: 14, color: CW.body, lineHeight: 1.7 } },
             "I\u2019m Joe Markland, a Career Coach. I hold a Personal Performance Life Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 qualification in Career Guidance and Development. My background is in university careers and early-career professional development."));
 }
-function SessionOption() {
+function SessionOption({ content }) {
     return React.createElement("div", { style: { marginTop: 16, background: CW.text, borderRadius: 14, padding: "26px 24px", display: "flex", flexDirection: "column", gap: 14 } },
         React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 } },
             React.createElement("p", { style: { fontSize: 12, fontWeight: 700, color: C.mint, letterSpacing: "0.1em", textTransform: "uppercase", lineHeight: 1.4 } }, "Career Coaching Session"),
@@ -1252,7 +1309,7 @@ function SessionOption() {
         React.createElement("p", { style: { fontSize: 15, color: "#CFD0D9", lineHeight: 1.65 } },
             "Bring a career decision, a conversation you’re putting off or a move you want to explore. In 60 minutes on Zoom, we’ll look at the assumptions and circumstances around it, and work out what you want to do next. If you’d like, we can start from your results."),
         React.createElement("a", {
-            href: DEBRIEF_URL,
+            href: trackedUrl(SESSION_URL, content),
             target: "_blank",
             rel: "noopener noreferrer",
             style: { alignSelf: "flex-start", padding: "13px 22px", background: C.cta, color: CW.text, fontWeight: 700, fontSize: 15, borderRadius: 0, textDecoration: "none", marginTop: 2 }
@@ -1270,7 +1327,7 @@ function NextSteps({ primary, archColor, scores, question }) {
         React.createElement("p", { style: { fontFamily: "Instrument Serif, Georgia, serif", fontSize: 24, color: CW.text, lineHeight: 1.2 } }, cta.workbookTitle),
         React.createElement("p", { style: { fontSize: 14, color: CW.body, lineHeight: 1.65 } }, cta.workbookDesc),
         React.createElement("a", {
-            href: cta.workbookUrl,
+            href: trackedUrl(cta.workbookUrl, PATTERN_SLUGS[primary]),
             target: "_blank",
             rel: "noopener noreferrer",
             style: { display: "block", textAlign: "center", padding: "14px 16px", background: C.cta, color: CW.text, fontWeight: 700, fontSize: 15, borderRadius: 0, textDecoration: "none", marginTop: 4 }
@@ -1312,13 +1369,13 @@ function NextSteps({ primary, archColor, scores, question }) {
             }}, question)
         ),
         workbookCard,
-        React.createElement(SessionOption, null),
+        React.createElement(SessionOption, { content: PATTERN_SLUGS[primary] }),
         React.createElement(AboutJoe, null)
     );
 }
 function NoPatternNextSteps({ lowDims, noneLow }) {
     const sessionLink = React.createElement("a", {
-        href: DEBRIEF_URL,
+        href: trackedUrl(SESSION_URL, noneLow ? "no-low-areas" : "mixed"),
         target: "_blank",
         rel: "noopener noreferrer",
         style: { color: CW.text, fontWeight: 700, textDecoration: "underline" }
@@ -1345,7 +1402,7 @@ function NoPatternNextSteps({ lowDims, noneLow }) {
                     React.createElement("p", { style: { fontFamily: "Instrument Serif, Georgia, serif", fontSize: 17, color: CW.text, lineHeight: 1.3 } }, cta.workbookTitle),
                     React.createElement("p", { style: { fontSize: 13, color: CW.body, lineHeight: 1.6, flex: 1 } }, WORKBOOK_CHOOSER[k]),
                     React.createElement("a", {
-                        href: cta.workbookUrl,
+                        href: trackedUrl(cta.workbookUrl, "mixed-" + PATTERN_SLUGS[k]),
                         target: "_blank",
                         rel: "noopener noreferrer",
                         style: { display: "block", textAlign: "center", padding: "11px 16px", background: C.cta, color: CW.text, fontWeight: 700, fontSize: 14, borderRadius: 0, textDecoration: "none" }
@@ -1374,9 +1431,12 @@ function ScreenResults({ state, dispatch }) {
         }
     };
     useEffect(() => {
-        let id = state.attemptId;
-        if (!id) { id = newAttemptId(); dispatch({ type: "SET_ATTEMPT", attemptId: id }); }
-        recordCompletion(id);
+        // Reopening saved results isn't a new completion, so it isn't counted.
+        if (!state.fromLink) {
+            let id = state.attemptId;
+            if (!id) { id = newAttemptId(); dispatch({ type: "SET_ATTEMPT", attemptId: id }); }
+            recordCompletion(id);
+        }
         const t1 = setTimeout(() => setArchetypeVisible(true), 400);
         const t2 = setTimeout(() => setBarsVisible(true), 600);
         return () => { clearTimeout(t1); clearTimeout(t2); };
@@ -1400,6 +1460,18 @@ function ScreenResults({ state, dispatch }) {
         { key: "ia", label: "Identity Fit", score: ia, color: C.indigo, textColor: inkFor(C.indigo) },
         { key: "rr", label: "Capacity", score: rr, color: C.purple, textColor: inkFor(C.purple) },
     ];
+    const saveLink = () => {
+        const link = makeResultsLink(state);
+        try { history.replaceState(null, "", link); } catch (_) { }
+        const done = () => dispatch({ type: "SET_TOAST", message: "Link copied. Bookmark this page or keep the link somewhere safe." });
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(done).catch(() => {
+                dispatch({ type: "SET_TOAST", message: "Couldn't copy the link. Bookmark this page to keep your results." });
+            });
+        } else {
+            dispatch({ type: "SET_TOAST", message: "Bookmark this page to keep your results." });
+        }
+    };
     const copyProfile = () => {
         const text = [
             "GAP Profile™ Results",
@@ -1545,7 +1617,9 @@ function ScreenResults({ state, dispatch }) {
                     textTransform: "uppercase", marginBottom: 16 } }, "Keep a copy of your results"),
             React.createElement("button", { className: "g-btn-s", onClick: function() { window.print(); },
                 style: { display: "block", margin: "0 auto", width: "100%", maxWidth: 400, background: CW.text, color: "#FFFFFF", borderColor: CW.text, fontWeight: 600, fontSize: 15, padding: "14px 24px" } }, "Save my results as a PDF"),
-            React.createElement("button", { onClick: handleShare, className: "g-btn-s", style: { display: "block", margin: "10px auto 0", width: "100%", maxWidth: 400, color: CW.text, border: "1.5px solid " + CW.text, fontWeight: 600, fontSize: 15, padding: "13px 24px" } }, "Share my GAP Profile result")),
+            React.createElement("button", { onClick: handleShare, className: "g-btn-s", style: { display: "block", margin: "10px auto 0", width: "100%", maxWidth: 400, color: CW.text, border: "1.5px solid " + CW.text, fontWeight: 600, fontSize: 15, padding: "13px 24px" } }, "Share my GAP Profile result"),
+            React.createElement("button", { onClick: saveLink, className: "g-btn-s", style: { display: "block", margin: "10px auto 0", width: "100%", maxWidth: 400, color: CW.text, border: "1.5px solid " + CW.text, fontWeight: 600, fontSize: 15, padding: "13px 24px" } }, "Copy a link to these results"),
+            React.createElement("p", { style: { fontSize: 12, color: CW.body, lineHeight: 1.6, maxWidth: 400, margin: "12px auto 0" } }, "The link holds your answers and the move you named, so anyone you send it to will see them. It isn’t stored on any server.")),
         React.createElement("div", { className: "g-fu g-d5", style: { marginBottom: 24 } },
             React.createElement(Accordion, { title: "About the GAP Profile\u2122 methodology" },
                 React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 16 } },
@@ -1565,12 +1639,12 @@ function ScreenResults({ state, dispatch }) {
             "A self-report reflection tool, not a clinical assessment. Scores reflect your answers right now, and can shift as your situation changes. Best used as a starting point for reflection."),
         React.createElement("div", { style: { textAlign: "center", marginBottom: 8 } }, React.createElement("p", { style: { fontSize: 12, marginTop: 10 } }, React.createElement("a", { href: "privacy.html", style: { color: CW.muted, textDecoration: "underline" } }, "Privacy"))),
         React.createElement("div", { style: { textAlign: "center" } },
-            React.createElement("button", { onClick: () => { clearSession(); dispatch({ type: "RETAKE" }); }, style: { background: "none", border: "none", fontSize: 13, color: CW.muted, cursor: "pointer", textDecoration: "none", letterSpacing: "0.02em" } }, "\u2190 Retake from the start")),
+            React.createElement("button", { onClick: () => { clearSession(); clearResultsLink(); dispatch({ type: "RETAKE" }); }, style: { background: "none", border: "none", fontSize: 13, color: CW.muted, cursor: "pointer", textDecoration: "none", letterSpacing: "0.02em" } }, "\u2190 Retake from the start")),
         !noPattern && React.createElement(StickyBookingCTA, { primary: primary, primaryColor: arch.color, targetRef: bookingSectionRef })));
 }
 // ─── ROOT ──────────────────────────────────────────────────────────────────────
 function GAPProfile() {
-    const [state, dispatch] = useReducer(reducer, INITIAL);
+    const [state, dispatch] = useReducer(reducer, INITIAL, initState);
     const isMobile = useIsMobile();
     // Inject CSS once
     useEffect(() => {
@@ -1587,6 +1661,7 @@ function GAPProfile() {
     }, []);
     // Check for saved session on mount
     useEffect(() => {
+        if (state.fromLink) return;
         const saved = loadSession();
         if (saved && saved.step > 0) {
             dispatch({ type: "SET_RESUME", val: true });
@@ -1596,7 +1671,7 @@ function GAPProfile() {
     useEffect(() => {
         if (state.step > 0)
             saveSession(state);
-    }, [state.step, state.ctx, state.responses, state.email, state.firstName]);
+    }, [state.step, state.ctx, state.responses]);
     // Auto-clear toast
     useEffect(() => {
         if (!state.toast)
