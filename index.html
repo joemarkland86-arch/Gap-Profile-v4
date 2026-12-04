@@ -21,7 +21,7 @@
   <meta name="twitter:title" content="Stuck in Your Career? Free 5-Minute Assessment | GAP Profile&#8482;" />
   <meta name="twitter:description" content="Know your next career move but keep putting it off? Explore what&#39;s holding you back and choose a manageable next step. Free, five minutes, no account." />
   <link rel="canonical" href="https://gapprofile.co.uk/" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"GAP Profile","url":"https://gapprofile.co.uk/","inLanguage":"en-GB","author":{"@type":"Person","name":"Joe Markland","jobTitle":"Career coach","url":"https://joemarkland.co.uk"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"GAP Profile","url":"https://gapprofile.co.uk/","inLanguage":"en-GB","author":{"@type":"Person","name":"Joe Markland","jobTitle":"Career Coach","url":"https://joemarkland.co.uk"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <style>
@@ -69,7 +69,7 @@
       <p>It draws on established psychological research into some of the reasons capable people can struggle to act, alongside direct coaching practice. It doesn’t assume every barrier is in your head. What it surfaces is a current pattern in your responses, not a fixed type. And patterns can change.</p>
       <p><small>A self-reflection tool, not a clinical assessment. Your results reflect patterns in your own responses, and they can change as your situation changes.</small></p>
       <h2>About Joe</h2>
-      <p>I’m Joe Markland, a Career Coach. I hold a Personal Performance Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 qualification in Careers Guidance and Development. My background is in university careers and early-career professional development.</p>
+      <p>I’m Joe Markland, a Career Coach. I hold a Personal Performance Life Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 Career Guidance and Development qualification. My background is in university careers and early-career professional development.</p>
       <p><small><a href="privacy.html" style="color:#2EC4B6">Privacy</a> · <a href="blog/" style="color:#2EC4B6">Blog</a></small></p>
     </main>
   </div>
@@ -379,7 +379,7 @@ return React.createElement("div", {
 }
 
 // ─── CTA DATA ──────────────────────────────────────────────────────────────────
-const DEBRIEF_URL = "https://calendly.com/joemarkland86";
+const DEBRIEF_URL = "https://calendly.com/joemarkland86/career-coaching-session";
 const NO_PATTERN_COPY = {
     clear: {
         title: "Your answers don’t point to one clear barrier.",
@@ -864,13 +864,13 @@ function TransitionBridge({ onComplete }) {
         if (reducedMotion.current) {
             setPhase("text");
             document.body.style.backgroundColor = C.ink;
-            const t = setTimeout(done, 1200);
+            const t = setTimeout(done, 800);
             return () => clearTimeout(t);
         }
         const t1 = setTimeout(() => setPhase("fading"), 100);
-        const t2 = setTimeout(() => setPhase("text"), 900);
+        const t2 = setTimeout(() => setPhase("text"), 400);
         const t3 = setTimeout(() => { document.body.style.backgroundColor = C.ink; }, 300);
-        const t4 = setTimeout(done, 2400);
+        const t4 = setTimeout(done, 1100);
         return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
     }, [done]);
     const show = phase === "text";
@@ -1217,7 +1217,7 @@ function StickyBookingCTA({ primary, primaryColor, targetRef }) {
                 width: "100%", maxWidth: 480, border: "none", borderRadius: 0,
                 padding: "14px 20px", background: C.cta, color: CW.text,
                 fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer",
-            } }, `Get ${cta.workbookTitle} \u00B7 \u00A39.99 \u2192`)), document.body);
+            } }, `View the workbook \u00B7 \u00A39.99 \u2192`)), document.body);
 }
 // ─── ACCORDION ─────────────────────────────────────────────────────────────────
 function Accordion({ title, children }) {
@@ -1242,7 +1242,7 @@ function AboutJoe() {
         React.createElement("p", { style: { fontSize: 12, fontWeight: 700, color: CW.text, letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: 10, display: "flex", alignItems: "center", gap: 10 } },
             React.createElement("span", { "aria-hidden": "true", style: { width: 7, height: 7, borderRadius: "50%", background: C.cta, flexShrink: 0 } }), "About Joe"),
         React.createElement("p", { style: { fontSize: 14, color: CW.body, lineHeight: 1.7 } },
-            "I\u2019m Joe Markland, a Career Coach. I hold a Personal Performance Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 qualification in Careers Guidance and Development. My background is in university careers and early-career professional development."));
+            "I\u2019m Joe Markland, a Career Coach. I hold a Personal Performance Life Coaching Diploma from The Coaching Academy, awarded with Distinction, and a Level 6 Career Guidance and Development qualification. My background is in university careers and early-career professional development."));
 }
 function SessionOption() {
     return React.createElement("div", { style: { marginTop: 16, background: CW.text, borderRadius: 14, padding: "26px 24px", display: "flex", flexDirection: "column", gap: 14 } },
@@ -1349,7 +1349,7 @@ function NoPatternNextSteps({ lowDims, noneLow }) {
                         target: "_blank",
                         rel: "noopener noreferrer",
                         style: { display: "block", textAlign: "center", padding: "11px 16px", background: C.cta, color: CW.text, fontWeight: 700, fontSize: 14, borderRadius: 0, textDecoration: "none" }
-                    }, "Get the workbook →"));
+                    }, "View the workbook →"));
             })),
         React.createElement("p", { style: { fontSize: 14, color: CW.body, lineHeight: 1.7, textAlign: "center" } },
             "Or if it feels tangled, a 60-minute session is where we work out which one to move on first. ",
