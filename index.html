@@ -480,7 +480,7 @@ const CTA_DATA = {
         workbookTitle: "The Unclaimed Self Workbook",
     },
     rr: {
-        reframe: "Your answers suggest time, attention, energy or support may be stretched. Your next step needs to allow for that, whether that\u2019s making the task smaller, getting some support, or giving it more time.",
+        reframe: "Your answers suggest time, attention, energy or support may be stretched. Your next step needs to allow for that, whether that\u2019s making the task smaller, getting some support, or giving it more time. If nothing changes, the move can keep getting pushed back to a quieter month.",
         workbookAvailable: true,
         workbookUrl: "https://payhip.com/b/eIOkf",
         workbookTitle: "The Overdrawn Self Workbook",
@@ -581,8 +581,16 @@ function computeScores(responses) {
         ],
     };
 }
-const C2_LABEL = { "<1mo": "Less than 1 month", "1-6mo": "1–6 months", "6-12mo": "6–12 months", "1yr+": "Over a year" };
-const C3_LABEL = { "never": "Never attempted it", "1-2": "Once or twice", "3-5": "Three to five times", "6+": "Six or more times" };
+const AWARE_FOR = { "<1mo": "less than a month", "1-6mo": "one to six months", "6-12mo": "six to twelve months", "1yr+": "over a year" };
+const TRIED = { "never": "you haven\u2019t tried to act on it so far", "1-2": "you\u2019ve tried to act on it once or twice", "3-5": "you\u2019ve tried to act on it three to five times", "6+": "you\u2019ve tried to act on it six or more times" };
+// Only two groups get a question here: people who keep trying, and people who have waited over a year without trying.
+function historyQuestion(c2, c3) {
+    if (c3 === "3-5" || c3 === "6+")
+        return "What happened the last time you tried?";
+    if (c2 === "1yr+" && c3 === "never")
+        return "How much does this move still matter to you?";
+    return null;
+}
 // ─── STATE / REDUCER ───────────────────────────────────────────────────────────
 const INITIAL = {
     step: 0,
@@ -1367,7 +1375,11 @@ function ScreenResults({ state, dispatch }) {
             React.createElement("div", { style: { width: "100%", maxWidth: 380, margin: "0 auto" } },
                 React.createElement(SVGRadar, { data: radarData, color: noPattern ? "#F5F0E8" : arch.color, lowDims: lowDims })),
             React.createElement("p", { style: { ...T.small, color: "#C9CAD6", maxWidth: 460, margin: "12px auto 0", padding: "0 10px" } },
-                "About this move: \u201C" + ctx.c1 + "\u201D")),
+                "About this move: \u201C" + ctx.c1 + "\u201D"),
+            AWARE_FOR[ctx.c2] && TRIED[ctx.c3] && React.createElement("p", { style: { ...T.small, color: "#C9CAD6", maxWidth: 460, margin: "8px auto 0", padding: "0 10px" } },
+                "You\u2019ve been aware of this for " + AWARE_FOR[ctx.c2] + ", and " + TRIED[ctx.c3] + "."),
+            historyQuestion(ctx.c2, ctx.c3) && React.createElement("p", { style: { ...T.body, fontWeight: 600, color: "#F5F0E8", maxWidth: 460, margin: "8px auto 0", padding: "0 10px" } },
+                historyQuestion(ctx.c2, ctx.c3))),
         React.createElement(WhyThisResult, { responses: state.responses, lowDims: lowDims, lowest: primary, named: !noPattern, color: arch.color }),
         React.createElement(ScoreMeanings, { scores: scores }),
         !noneLow && scores.eb !== undefined && scores.eb < 3 && React.createElement("div", { className: "g-fu g-d3 g-eb-flag", style: { marginBottom: 16, borderRadius: 16, padding: "20px" } },
