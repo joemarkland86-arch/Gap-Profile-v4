@@ -401,12 +401,12 @@ function WhyThisResult({ responses, lowDims, lowest, named, color }) {
             React.createElement("h3", { style: T.h3 }, ANSWER_QUESTIONS[q]))),
         React.createElement("p", { style: T.body }, "Notice the first answer" + (picks.length === 2 ? "s" : "") + " that came to you. " + (strays.length ? "If you\u2019d like, we can talk it through together." : "You can take them into the workbook, or we can talk them through together.")));
 }
-// The first few things each workbook asks someone to do. Names match the workbooks.
-const WORKBOOK_ROUTE = {
-    se: [["The Two CVs", "Put what you\u2019ve done next to how you explain it."], ["The Mastery Log", "Record what you contributed to something real."], ["The Action Experiment", "Plan one small test of your next step."]],
-    ps: [["The concern map", "Get specific about what feels at risk."], ["The action ladder", "Break the move into steps you can manage."], ["The if-then plan", "Decide now what you\u2019ll do if it gets difficult."]],
-    ia: [["Picture it", "Describe one possible version of your working life."], ["Test it", "Design three small experiments to try for real."], ["Decide", "Carry on, adapt it or change direction."]],
-    rr: [["The Resource Audit", "Find out what\u2019s squeezing this out of your week."], ["Minimum Viable Action", "Choose a step that fits the time you have."], ["From Insight to Action", "Plan for whatever is likely to get in the way."]],
+// One line each, from the workbook covers. Don't list the exercises here: the Payhip page does that.
+const WORKBOOK_LINE = {
+    se: "For when your experience says one thing, and your self-doubt says another.",
+    ps: "For when you have a move in mind, but keep getting stuck on what could go wrong.",
+    ia: "For when the move makes sense on paper. It just doesn\u2019t feel like you. Yet.",
+    rr: "For when you care about your career, but your time, energy and attention are already spoken for.",
 };
 function ScoreMeanings({ scores }) {
     return React.createElement("div", { className: "g-fu g-d2", style: { ...CARD, paddingBottom: 12 } },
@@ -1273,13 +1273,8 @@ function NextSteps({ primary, archColor }) {
         cta.workbookAvailable && React.createElement("div", { id: "workbook-offer", className: "g-fu g-d4", style: { ...CARD, background: "#FFFFFF", border: "2px solid " + archColor } },
             React.createElement("p", { style: { ...T.small, marginBottom: 4 } }, "Your next step \u00B7 \u00A39.99"),
             React.createElement("h2", { style: { ...T.h2, marginBottom: 8 } }, cta.workbookTitle),
-            React.createElement("p", { style: { ...T.body, marginBottom: 16 } }, "Three things you\u2019ll do in it:"),
-            React.createElement("ol", { style: { listStyle: "none", display: "flex", flexDirection: "column", gap: 12, marginBottom: 20 } },
-                WORKBOOK_ROUTE[primary].map((x, i) => React.createElement("li", { key: i, style: { display: "flex", gap: 14 } },
-                    React.createElement("span", { "aria-hidden": "true", style: { ...T.h3, lineHeight: 1.15, width: 14, flexShrink: 0, color: inkFor(archColor) } }, i + 1),
-                    React.createElement("p", { style: T.body }, React.createElement("strong", { style: { color: CW.text, display: "block" } }, x[0]), x[1])))),
-            React.createElement("a", { href: trackedUrl(cta.workbookUrl), target: "_blank", rel: "noopener noreferrer", style: CTA_BTN }, "Get the workbook \u2192"),
-            React.createElement("p", { style: { ...T.small, marginTop: 12 } }, "Downloadable PDF. Print it or use a PDF reader that supports forms. Start with the suggested route; you do not need to complete every page.")),
+            React.createElement("p", { style: { ...T.body, marginBottom: 20 } }, WORKBOOK_LINE[primary]),
+            React.createElement("a", { href: trackedUrl(cta.workbookUrl), target: "_blank", rel: "noopener noreferrer", style: CTA_BTN }, "Take a look at the workbook \u2192")),
         React.createElement(SessionOption, null),
         React.createElement(AboutJoe, { onResults: true }));
 }
@@ -1292,7 +1287,7 @@ function NoPatternNextSteps({ lowDims, noneLow }) {
                 React.createElement("h3", { style: { ...T.h3, marginBottom: 4 } }, CTA_DATA[k].workbookTitle),
                 React.createElement("p", { style: { ...T.small, marginBottom: 8 } }, "\u00A39.99"),
                 React.createElement("p", { style: { ...T.body, flex: 1, marginBottom: 16 } }, WORKBOOK_CHOOSER[k]),
-                React.createElement("a", { href: trackedUrl(CTA_DATA[k].workbookUrl), target: "_blank", rel: "noopener noreferrer", style: CTA_BTN }, "Get the workbook \u2192")))));
+                React.createElement("a", { href: trackedUrl(CTA_DATA[k].workbookUrl), target: "_blank", rel: "noopener noreferrer", style: CTA_BTN }, "Take a look at the workbook \u2192")))));
     return React.createElement(React.Fragment, null,
         chooser,
         React.createElement(SessionOption, null),
