@@ -357,7 +357,7 @@ const SCORE_AREAS = [
     { key: "se", label: "Capability Belief", color: C.teal, low: "Your answers show doubt about whether you can do this.", mid: "You partly back yourself to do this, with some doubt.", high: "You mostly back yourself to do this." },
     { key: "ps", label: "Risk Tolerance", color: C.blue, low: "What could go wrong is weighing on you.", mid: "Some of the risk feels manageable, and some doesn\u2019t.", high: "The risk feels like one you can live with." },
     { key: "ia", label: "Identity Fit", color: C.indigo, low: "This step doesn\u2019t fully feel like you.", mid: "Parts of this step feel like you, and parts are less clear.", high: "This step feels like you." },
-    { key: "rr", label: "Capacity", color: C.purple, low: "Time, energy or support looks short.", mid: "There\u2019s some room for this, but it looks tight.", high: "You seem to have the room and support for this." },
+    { key: "rr", label: "Capacity", color: C.purple, low: "Time, energy or support looks short.", mid: "You have some of what you need for this, but not all of it.", high: "You seem to have the room and support for this." },
 ];
 // ─── RESULTS PAGE TYPE AND CARDS ───────────────────────────────────────────────
 // Five sizes only: result name, section heading, question, body, small. Don't add one-off sizes on the results page.
@@ -385,12 +385,6 @@ const STRONG_LINE = { se: "You mostly back yourself to do this.", ps: "You can l
 const LOW_LINE = { se: "You\u2019re less sure you can do it.", ps: "It\u2019s the risk that gives you pause.", ia: "You\u2019re less sure it\u2019s you.", rr: "What\u2019s short is time, energy or support." };
 // Which strong area to use first. A fixed order, so a tie or a 0.1 difference can't change the message.
 const STRONG_ORDER = { se: ["ia", "ps", "rr"], ps: ["se", "ia", "rr"], ia: ["se", "rr", "ps"], rr: ["ia", "se", "ps"] };
-const AREA_QUESTION = {
-    se: "If someone with your experience asked you whether they were ready, what would you tell them?",
-    ps: "What could you lose just by trying?",
-    ia: "Which appeals to you more, getting there or being there?",
-    rr: "If this came first for a month, what would you stop doing?",
-};
 function strongArea(responses, scores, low) {
     const lowFits = { se: responses[5] <= 3, ps: responses[8] <= 3, ia: responses[11] <= 3, rr: [16, 17, 19].some(q => responses[q] <= 2) }[low];
     if (!lowFits) return null;
@@ -412,21 +406,20 @@ function WhyThisResult({ responses, scores, stopping, lowDims, lowest, named, co
     const said = STOPPING.find(o => o[0] === stopping);
     return React.createElement("div", { className: "g-fu g-d2", style: CARD },
         React.createElement("h2", { style: { ...T.h2, marginBottom: 8 } }, strays.length ? "What stood out in your answers" : "Why you got this result"),
+        strong && React.createElement("p", { style: { ...T.body, color: CW.text, fontWeight: 700, marginBottom: 8 } }, STRONG_LINE[strong] + " " + LOW_LINE[lowDims[0]]),
         React.createElement("p", { style: { ...T.body, marginBottom: 20 } },
             strays.length ? (strays.length === 2 ? "These two answers were" : "This answer was") + " on the low side." + (strays.every(q => LOW_PICKS[lowest].includes(q)) ? (strays.length === 2 ? " Both are" : " It\u2019s") + " part of " + DIM_LABEL[lowest] + ", your lowest score." : "") : named ? "These two answers helped bring your " + DIM_LABEL[lowDims[0]] + " score down." : "These two answers helped bring your scores down."),
         picks.map(q => React.createElement("div", { key: q, style: { borderLeft: "3px solid " + color, paddingLeft: 16, marginBottom: 24 } },
             React.createElement("p", { style: { ...T.small, marginBottom: 2 } }, "You " + ANSWER_WORDS[responses[q]] + ":"),
-            React.createElement("p", { style: { ...T.body, marginBottom: strong ? 0 : 10 } }, "\u201C" + items.find(x => x.id === q).text + "\u201D"),
-            !strong && React.createElement("h3", { style: T.h3 }, ANSWER_QUESTIONS[q]))),
+            React.createElement("p", { style: { ...T.body, marginBottom: 10 } }, "\u201C" + items.find(x => x.id === q).text + "\u201D"),
+            React.createElement("h3", { style: T.h3 }, ANSWER_QUESTIONS[q]))),
         named && said && said[2] && React.createElement("p", { style: { ...T.body, marginBottom: 16 } },
             "You said what\u2019s stopping you is \u201C" + said[1] + "\u201D. " + (said[2] === lowDims[0] ? "Your answers point the same way." : "Your lowest area was " + DIM_LABEL[lowDims[0]] + ". Both could be true.")),
-        strong && React.createElement("p", { style: { ...T.body, marginBottom: 10 } }, STRONG_LINE[strong] + " " + LOW_LINE[lowDims[0]]),
-        strong && React.createElement("h3", { style: { ...T.h2, marginBottom: 0 } }, AREA_QUESTION[lowDims[0]]),
-        !strong && React.createElement("p", { style: T.body }, "Notice the first answer" + (picks.length === 2 ? "s" : "") + " that came to you. " + (strays.length ? "If you\u2019d like, we can talk it through together." : "You can take them into the workbook, or we can talk them through together.")));
+        React.createElement("p", { style: T.body }, "Notice the first answer" + (picks.length === 2 ? "s" : "") + " that came to you. " + (strays.length ? "If you\u2019d like, we can talk it through together." : "You can take them into the workbook, or we can talk them through together.")));
 }
-// One line each, from the workbook covers. Don't list the exercises here: the Payhip page does that.
+// One line each. Don't list the exercises here: the Payhip page does that.
 const WORKBOOK_LINE = {
-    se: "For when your experience says one thing, and your self-doubt says another.",
+    se: "For working out what you can already do, and what you still need to learn.",
     ps: "For when you have a move in mind, but keep getting stuck on what could go wrong.",
     ia: "For when the move makes sense on paper. It just doesn\u2019t feel like you. Yet.",
     rr: "For when you care about your career, but your time, energy and attention are already spoken for.",
@@ -434,7 +427,7 @@ const WORKBOOK_LINE = {
 // Whether they'd want the move, apart from whether they think they can make it. Nothing here is stored or sent.
 const TOMORROW = [
     ["yes", "Yes", "What\u2019s the first thing between you and it?", "Pick a ten-minute piece of it. Give it a day and a time."],
-    ["trying", "Yes, and I\u2019m already trying", "What happened the last time you tried?", "Look at your last two goes. Find where each one stopped, then ask someone who\u2019d know about that point."],
+    ["trying", "Yes, and I\u2019m already trying", "What happened the last time you tried?", "Think about your last attempt or two. Where did you get stuck? Ask someone who\u2019d know about that part."],
     ["back", "Only if I could go back", "What would you want to be able to go back to?", "Write down what couldn\u2019t be undone. Check one of those with someone who\u2019d know."],
     ["more", "I\u2019d need to know more", "What would you need to know that could change your decision?", "Pick one thing. Find someone who can answer it."],
     ["unsure", "I\u2019m not sure", "What would you be saying yes to?", "Describe two ordinary Tuesdays: one where you\u2019ve done it, one where you haven\u2019t."],
@@ -456,6 +449,7 @@ function TomorrowQuestion({ value, gotTo, onPick }) {
             React.createElement("p", { style: T.body }, React.createElement("strong", { style: { color: CW.text } }, "Something to try: "), tryThis))));
 }
 function ScoreMeanings({ scores, responses }) {
+    const items = SECTIONS.reduce((all, x) => all.concat(x.questions), []);
     return React.createElement("div", { className: "g-fu g-d2", style: { ...CARD, paddingBottom: 12 } },
         React.createElement("h2", { style: { ...T.h2, marginBottom: 8 } }, "What your scores mean"),
         React.createElement("p", { style: { ...T.body, marginBottom: 16 } },
@@ -463,13 +457,14 @@ function ScoreMeanings({ scores, responses }) {
         SCORE_AREAS.map(a => {
             const v = scores[a.key];
             const band = v < 5 ? "low" : v < 7 ? "mid" : "high";
-            const mixed = band === "high" && LOW_PICKS[a.key].some(q => (q === 4 ? 6 - responses[q] : responses[q]) <= 2);
+            // A high score can hide a low answer. Quote it, rather than tell them something they've just disagreed with.
+            const lower = band === "high" ? lowestAnswers(responses, a.key).filter(q => (q === 4 ? 6 - responses[q] : responses[q]) <= 2) : [];
             const ink = band === "low" ? inkFor(a.color) : CW.text;
             return React.createElement("div", { key: a.key, style: { display: "flex", gap: 14, padding: "12px 0", borderTop: "1px solid " + CW.border } },
                 React.createElement("span", { style: { ...T.h3, width: 36, flexShrink: 0, lineHeight: 1.15, color: ink } }, v.toFixed(1)),
                 React.createElement("div", null,
                     React.createElement("p", { style: { ...T.body, fontWeight: 700, color: ink } }, a.label + " \u00B7 " + { low: "Low", mid: "Middling", high: "High" }[band]),
-                    React.createElement("p", { style: T.body }, a[band] + (mixed ? " Some of your answers here were lower." : ""))));
+                    React.createElement("p", { style: T.body }, lower.length ? "Most of your answers here were positive, but you " + lower.map(q => ANSWER_WORDS[responses[q]] + " with \u201C" + items.find(x => x.id === q).text.replace(/\.$/, "") + "\u201D").join(" and ") + "." : a[band])));
         }));
 }
 
@@ -564,7 +559,7 @@ const SECTIONS = [
     {
         key: "ia", label: "Identity Fit", abbr: "IF", color: C.indigo,
         theory: "Ibarra, 1999 \u00B7 2003 \u00B7 Markus & Nurius, 1986 \u00B7 Oyserman, 2015",
-        desc: "How far the person you are becoming feels like you",
+        desc: "How well this step fits who you are and what matters to you",
         questions: [
             { id: 11, text: "This feels like me, not like I\u2019m pretending." },
             { id: 12, text: "Right now, I can actually see myself doing this." },
@@ -875,11 +870,11 @@ function Toast({ message, onDone }) {
     return React.createElement("div", { className: "g-toast" }, message);
 }
 // ─── TOP NAV ───────────────────────────────────────────────────────────────────
-function TopNav({ step, responses }) {
+function TopNav({ step, responses, stopping }) {
     const done = Object.keys(responses).length;
     const steps = ["Context", "Belief", "Risk", "Identity", "Capacity"];
     const activeLabel = step >= 1 && step <= 5 ? steps[step - 1] : "";
-    const pct = step === 0 ? 0 : step >= 7 ? 100 : Math.round((done / 23) * 100);
+    const pct = step === 0 ? 0 : step >= 7 ? 100 : Math.round((done / 24) * 100);
     var isWarm = step === 0 || (step === 7);
     return (React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 100,
             background: isWarm ? "rgba(245,240,232,0.96)" : "rgba(26,31,61,0.96)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
@@ -895,7 +890,7 @@ function TopNav({ step, responses }) {
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 5 } },
                 activeLabel && React.createElement("span", { style: { fontSize: 11, color: C.dim, paddingRight: 6, borderRight: `1px solid ${C.border}`, marginRight: 6 } }, activeLabel),
                 React.createElement("span", { "data-progress": "", style: { fontSize: 11, color: C.mint, fontWeight: 700, letterSpacing: "0.03em" } },
-                    step === 1 ? "23 questions to come" : `${done} of 23`)),
+                    step === 1 ? "3 quick questions first" : done === 23 ? (stopping ? "All done" : "23 done \u00B7 1 question left") : `${done} of 23`)),
             React.createElement("div", { style: { height: 4, background: C.border, borderRadius: 2 } },
                 React.createElement("div", { style: { height: "100%", background: C.mint, borderRadius: 2,
                         width: `${pct}%`, transition: "width 0.4s ease" } }))))));
@@ -1035,7 +1030,7 @@ function ScreenLanding({ dispatch }) {
         ),
         React.createElement("p", { className: "g-fu g-d3", style: {
             fontSize: 13, color: CW.muted, marginBottom: 36
-        } }, "Free. No account. About five minutes."),
+        } }, "3 quick questions about your move, 23 statements to rate and 1 final question. About five minutes. Free, no account."),
         React.createElement("div", { className: "g-fu g-d3", style: {
             maxWidth: 560, margin: "0 auto 36px", display: "flex",
             flexDirection: "column", gap: 0, borderBottom: "1px solid " + CW.border
@@ -1120,7 +1115,7 @@ function ScreenContext({ ctx, ctxErrors, dispatch }) {
                     color: C.mint, textTransform: "uppercase", marginBottom: 16 } }, "Context"),
             React.createElement("h2", { id: "ctx-q", style: { fontFamily: "Instrument Serif, Georgia, serif", fontSize: 28,
                     color: C.text, marginBottom: 8 } }, "What\u2019s the career move you feel stuck on?"),
-            React.createElement("p", { id: "ctx-hint", style: { fontSize: 14, color: C.muted, lineHeight: 1.6, marginBottom: 32 } }, "Think bigger than one task, smaller than a life plan. Name the actual step you know you should be taking but aren\u2019t.")),
+            React.createElement("p", { id: "ctx-hint", style: { fontSize: 14, color: C.muted, lineHeight: 1.6, marginBottom: 32 } }, "Think bigger than one task, smaller than a life plan. It can be something you haven\u2019t started, or something you\u2019re already working on.")),
         React.createElement("div", { className: "g-card g-fu g-d1", style: { display: "flex", flexDirection: "column", gap: 28 } },
             React.createElement("div", null,
                 React.createElement("textarea", { id: "ctx-c1", "aria-labelledby": "ctx-q", "aria-describedby": "ctx-hint", className: `g-input${ctxErrors.c1 ? " g-err" : ""}`, style: { minHeight: 90 }, value: localC1, placeholder: "In your own words\u2026", onChange: e => {
@@ -1242,7 +1237,7 @@ function ScreenSection({ section, stepIdx, responses, stopping, dispatch, isMobi
                         fontWeight: allAnswered ? 600 : 400, transition: "all 0.3s" } },
                     allAnswered 
                         ? "\u2713 All answered" 
-                        : `${answered} of ${section.questions.length}`),
+                        : answered === section.questions.length ? "1 question left" : `${answered} of ${section.questions.length}`),
                 React.createElement("button", { id: "section-next-btn", className: allAnswered ? "g-btn-p g-pg" : "g-btn-p", onClick: handleNext, style: allAnswered ? { transform: "none" } : {} }, stepIdx < 3 ? `Continue \u2192 ${nextSection ? nextSection.label : ""}` : "See my results \u2192")))));
 }
 // ─── SCREEN 6: EMAIL CAPTURE ────────────────────────────────────────────────────
@@ -1528,7 +1523,7 @@ function GAPProfile() {
     const sectionIdx = state.step >= 2 && state.step <= 5 ? state.step - 2 : -1;
     var rootWarm = state.step === 0 || (state.step === 7 && state.processingComplete);
     return (React.createElement("div", { style: { minHeight: "100vh", background: rootWarm ? CW.bg : C.ink, fontFamily: "'DM Sans', sans-serif", transition: "background 0.3s ease" } },
-        React.createElement(TopNav, { step: state.step, responses: state.responses }),
+        React.createElement(TopNav, { step: state.step, responses: state.responses, stopping: state.ctx.c4 }),
         state.resumeBannerVisible && (React.createElement("div", { style: { background: C.surf2, borderBottom: `1px solid ${C.border}`,
                 padding: "12px 24px", display: "flex", alignItems: "center",
                 justifyContent: "center", gap: 16 } },
