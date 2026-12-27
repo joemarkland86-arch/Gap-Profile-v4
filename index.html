@@ -357,7 +357,7 @@ const SCORE_AREAS = [
     { key: "se", label: "Capability Belief", color: C.teal, low: "Your answers show doubt about whether you can do this.", mid: "You partly back yourself to do this, with some doubt.", high: "You mostly back yourself to do this." },
     { key: "ps", label: "Risk Tolerance", color: C.blue, low: "What could go wrong is weighing on you.", mid: "Some of the risk feels manageable, and some doesn\u2019t.", high: "The risk feels like one you can live with." },
     { key: "ia", label: "Identity Fit", color: C.indigo, low: "This step doesn\u2019t fully feel like you.", mid: "Parts of this step feel like you, and parts are less clear.", high: "This step feels like you." },
-    { key: "rr", label: "Capacity", color: C.purple, low: "Time, energy or support looks short.", mid: "There\u2019s some room for this, but it looks tight.", high: "You seem to have the room and support for this." },
+    { key: "rr", label: "Capacity", color: C.purple, low: "Time, energy or support looks short.", mid: "You have some of what you need for this, but not all of it.", high: "You seem to have the room and support for this." },
 ];
 // ─── RESULTS PAGE TYPE AND CARDS ───────────────────────────────────────────────
 // Five sizes only: result name, section heading, question, body, small. Don't add one-off sizes on the results page.
@@ -379,8 +379,19 @@ function lowestAnswers(responses, area) {
     const adj = q => q === 4 ? 6 - responses[q] : responses[q];
     return LOW_PICKS[area].slice().sort((a, b) => adj(a) - adj(b));
 }
+// Reads a low area alongside a strong one. The scores pick the pair, then the single answers have to agree with
+// the wording, so nobody is told "you've got room for this" after saying they haven't.
+const STRONG_LINE = { se: "You mostly back yourself to do this.", ps: "You can live with the risk.", ia: "This feels like you.", rr: "You\u2019ve got room for this." };
+const LOW_LINE = { se: "You\u2019re less sure you can do it.", ps: "It\u2019s the risk that gives you pause.", ia: "You\u2019re less sure it\u2019s you.", rr: "What\u2019s short is time, energy or support." };
+// Which strong area to use first. A fixed order, so a tie or a 0.1 difference can't change the message.
+const STRONG_ORDER = { se: ["ia", "ps", "rr"], ps: ["se", "ia", "rr"], ia: ["se", "rr", "ps"], rr: ["ia", "se", "ps"] };
+function strongArea(responses, scores, low) {
+    const lowFits = { se: responses[5] <= 3, ps: responses[8] <= 3, ia: responses[11] <= 3, rr: [16, 17, 19].some(q => responses[q] <= 2) }[low];
+    if (!lowFits) return null;
+    return STRONG_ORDER[low].find(k => scores[k] >= 7 && LOW_PICKS[k].every(q => (q === 4 ? 6 - responses[q] : responses[q]) >= 3)) || null;
+}
 // lowDims is every area under 5, lowest first. lowest is the lowest area, even if it isn't under 5. named is true when one pattern is named.
-function WhyThisResult({ responses, lowDims, lowest, named, color }) {
+function WhyThisResult({ responses, scores, stopping, lowDims, lowest, named, color }) {
     const adj = q => q === 4 ? 6 - responses[q] : responses[q];
     // No low area: show up to two single answers that came out low, starting with the ones about circumstances and support.
     const strays = lowDims.length ? [] : [23, 19].concat(LOW_PICKS.rr, LOW_PICKS.ps, LOW_PICKS.se, LOW_PICKS.ia)
@@ -391,24 +402,54 @@ function WhyThisResult({ responses, lowDims, lowest, named, color }) {
             React.createElement("p", { style: T.body }, "Notice the first answer that came to you. If you\u2019d like, we can talk it through together."));
     const items = SECTIONS.reduce((all, x) => all.concat(x.questions), []);
     const picks = strays.length ? strays : named ? lowestAnswers(responses, lowDims[0]).slice(0, 2) : lowDims.slice(0, 2).map(k => lowestAnswers(responses, k)[0]);
+    const strong = named ? strongArea(responses, scores, lowDims[0]) : null;
+    const said = STOPPING.find(o => o[0] === stopping);
     return React.createElement("div", { className: "g-fu g-d2", style: CARD },
         React.createElement("h2", { style: { ...T.h2, marginBottom: 8 } }, strays.length ? "What stood out in your answers" : "Why you got this result"),
+        strong && React.createElement("p", { style: { ...T.body, color: CW.text, fontWeight: 700, marginBottom: 8 } }, STRONG_LINE[strong] + " " + LOW_LINE[lowDims[0]]),
         React.createElement("p", { style: { ...T.body, marginBottom: 20 } },
             strays.length ? (strays.length === 2 ? "These two answers were" : "This answer was") + " on the low side." + (strays.every(q => LOW_PICKS[lowest].includes(q)) ? (strays.length === 2 ? " Both are" : " It\u2019s") + " part of " + DIM_LABEL[lowest] + ", your lowest score." : "") : named ? "These two answers helped bring your " + DIM_LABEL[lowDims[0]] + " score down." : "These two answers helped bring your scores down."),
         picks.map(q => React.createElement("div", { key: q, style: { borderLeft: "3px solid " + color, paddingLeft: 16, marginBottom: 24 } },
             React.createElement("p", { style: { ...T.small, marginBottom: 2 } }, "You " + ANSWER_WORDS[responses[q]] + ":"),
             React.createElement("p", { style: { ...T.body, marginBottom: 10 } }, "\u201C" + items.find(x => x.id === q).text + "\u201D"),
             React.createElement("h3", { style: T.h3 }, ANSWER_QUESTIONS[q]))),
+        named && said && said[2] && React.createElement("p", { style: { ...T.body, marginBottom: 16 } },
+            "You said what\u2019s stopping you is \u201C" + said[1] + "\u201D. " + (said[2] === lowDims[0] ? "Your answers point the same way." : "Your lowest area was " + DIM_LABEL[lowDims[0]] + ". Both could be true.")),
         React.createElement("p", { style: T.body }, "Notice the first answer" + (picks.length === 2 ? "s" : "") + " that came to you. " + (strays.length ? "If you\u2019d like, we can talk it through together." : "You can take them into the workbook, or we can talk them through together.")));
 }
-// One line each, from the workbook covers. Don't list the exercises here: the Payhip page does that.
+// One line each. Don't list the exercises here: the Payhip page does that.
 const WORKBOOK_LINE = {
-    se: "For when your experience says one thing, and your self-doubt says another.",
+    se: "For working out what you can already do, and what you still need to learn.",
     ps: "For when you have a move in mind, but keep getting stuck on what could go wrong.",
     ia: "For when the move makes sense on paper. It just doesn\u2019t feel like you. Yet.",
     rr: "For when you care about your career, but your time, energy and attention are already spoken for.",
 };
-function ScoreMeanings({ scores }) {
+// Whether they'd want the move, apart from whether they think they can make it. Nothing here is stored or sent.
+const TOMORROW = [
+    ["yes", "Yes", "What\u2019s the first thing between you and it?", "Pick a ten-minute piece of it. Give it a day and a time."],
+    ["trying", "Yes, and I\u2019m already trying", "What happened the last time you tried?", "Think about your last attempt or two. Where did you get stuck? Ask someone who\u2019d know about that part."],
+    ["back", "Only if I could go back", "What would you want to be able to go back to?", "Write down what couldn\u2019t be undone. Check one of those with someone who\u2019d know."],
+    ["more", "I\u2019d need to know more", "What would you need to know that could change your decision?", "Pick one thing. Find someone who can answer it."],
+    ["unsure", "I\u2019m not sure", "What would you be saying yes to?", "Describe two ordinary Tuesdays: one where you\u2019ve done it, one where you haven\u2019t."],
+    ["no", "No", "What do you want instead?", "Write down what you\u2019d like to be different in six months, without naming a job."],
+    ["other", "None of these", "What would your answer be?", "Say it out loud to someone you trust. Notice what you say first."],
+];
+const WAITING = ["What are you waiting to hear or see?", "Find out when you\u2019ll know. Decide what you\u2019ll do if that date passes."];
+function TomorrowQuestion({ value, gotTo, onPick }) {
+    const row = TOMORROW.find(o => o[0] === value);
+    const [question, tryThis] = row ? (value === "yes" && gotTo === "waiting" ? WAITING : value === "yes" && gotTo === "trying" ? TOMORROW[1].slice(2) : row.slice(2)) : [];
+    return React.createElement("div", { id: "tomorrow", className: "g-fu g-d2", style: CARD },
+        React.createElement("h2", { id: "lbl-tomorrow", style: { ...T.h2, marginBottom: 16 } }, "Imagine you could make this move tomorrow. Would you want to?"),
+        React.createElement("div", { role: "group", "aria-labelledby": "lbl-tomorrow", style: { display: "flex", flexWrap: "wrap", gap: 8 } },
+            TOMORROW.map(o => React.createElement("button", { key: o[0], "aria-pressed": value === o[0], onClick: () => onPick(o[0]),
+                style: { fontFamily: "inherit", fontSize: 16, minHeight: 44, padding: "9px 16px", borderRadius: 22, cursor: "pointer", border: "1.5px solid " + CW.text,
+                    background: value === o[0] ? CW.text : "#FFFFFF", color: value === o[0] ? "#FFFFFF" : CW.text } }, o[1]))),
+        React.createElement("div", { "aria-live": "polite" }, row && React.createElement("div", { style: { marginTop: 24 } },
+            React.createElement("h3", { style: { ...T.h3, marginBottom: 12 } }, question),
+            React.createElement("p", { style: T.body }, React.createElement("strong", { style: { color: CW.text } }, "Something to try: "), tryThis))));
+}
+function ScoreMeanings({ scores, responses }) {
+    const items = SECTIONS.reduce((all, x) => all.concat(x.questions), []);
     return React.createElement("div", { className: "g-fu g-d2", style: { ...CARD, paddingBottom: 12 } },
         React.createElement("h2", { style: { ...T.h2, marginBottom: 8 } }, "What your scores mean"),
         React.createElement("p", { style: { ...T.body, marginBottom: 16 } },
@@ -416,12 +457,14 @@ function ScoreMeanings({ scores }) {
         SCORE_AREAS.map(a => {
             const v = scores[a.key];
             const band = v < 5 ? "low" : v < 7 ? "mid" : "high";
+            // A high score can hide a low answer. Quote it, rather than tell them something they've just disagreed with.
+            const lower = band === "high" ? lowestAnswers(responses, a.key).filter(q => (q === 4 ? 6 - responses[q] : responses[q]) <= 2) : [];
             const ink = band === "low" ? inkFor(a.color) : CW.text;
             return React.createElement("div", { key: a.key, style: { display: "flex", gap: 14, padding: "12px 0", borderTop: "1px solid " + CW.border } },
                 React.createElement("span", { style: { ...T.h3, width: 36, flexShrink: 0, lineHeight: 1.15, color: ink } }, v.toFixed(1)),
                 React.createElement("div", null,
                     React.createElement("p", { style: { ...T.body, fontWeight: 700, color: ink } }, a.label + " \u00B7 " + { low: "Low", mid: "Middling", high: "High" }[band]),
-                    React.createElement("p", { style: T.body }, a[band])));
+                    React.createElement("p", { style: T.body }, lower.length ? "Most of your answers here were positive, but you " + lower.map(q => ANSWER_WORDS[responses[q]] + " with \u201C" + items.find(x => x.id === q).text.replace(/\.$/, "") + "\u201D").join(" and ") + "." : a[band])));
         }));
 }
 
@@ -442,6 +485,11 @@ NO_PATTERN_COPY.around = {
     title: "You seem ready for this. Something around you may be in the way.",
     body: "None of your four areas came out low. Some of your answers suggest access, opportunity or other circumstances may be making this harder.",
 };
+// Nothing under 5, but one area is under 6.5 and at least a point below the rest.
+function clearlyLowest(scores) {
+    const v = [scores.se, scores.ps, scores.ia, scores.rr].sort((a, b) => a - b);
+    return v[0] < 6.5 && v[1] - v[0] >= 1;
+}
 const DIM_LABEL = { se: "Capability Belief", ps: "Risk Tolerance", ia: "Identity Fit", rr: "Capacity" };
 // Wording for results where areas are low but no single pattern is named. lowDims is sorted lowest first.
 function lowAreasCopy(lowDims, scores) {
@@ -462,25 +510,21 @@ const WORKBOOK_CHOOSER = {
 };
 const CTA_DATA = {
     ps: {
-        reframe: "Career decisions can have real consequences for money, relationships or security. Your answers can\u2019t tell how likely those are, or whether this move is worth it. Getting specific about the worry can show you what information, support or safeguards you\u2019d need. Waiting has costs and benefits too. It\u2019s worth being honest about what staying put gives you, and what it might cost you.",
         workbookAvailable: true,
         workbookUrl: "https://payhip.com/b/Amq9b",
         workbookTitle: "The Safety Seeker Workbook",
     },
     se: {
-        reframe: "That doubt can mean two different things. Sometimes a real skill or bit of experience is missing, and the move is to go and get it. Sometimes the evidence is already there and you keep finding reasons it doesn\u2019t count. Your answers can\u2019t tell those apart. You can.",
         workbookAvailable: true,
         workbookUrl: "https://payhip.com/b/ivd6J",
         workbookTitle: "The Capable Doubter Workbook",
     },
     ia: {
-        reframe: "Your answers suggest this direction may not fully fit how you see yourself. That might be because it\u2019s unfamiliar, or because something about it genuinely doesn\u2019t suit you. Both are worth exploring.",
         workbookAvailable: true,
         workbookUrl: "https://payhip.com/b/mMu9d",
         workbookTitle: "The Unclaimed Self Workbook",
     },
     rr: {
-        reframe: "Your answers suggest time, attention, energy or support may be stretched. Your next step needs to allow for that, whether that\u2019s making the task smaller, getting some support, or giving it more time. If nothing changes, the move can keep getting pushed back to a quieter month.",
         workbookAvailable: true,
         workbookUrl: "https://payhip.com/b/eIOkf",
         workbookTitle: "The Overdrawn Self Workbook",
@@ -515,7 +559,7 @@ const SECTIONS = [
     {
         key: "ia", label: "Identity Fit", abbr: "IF", color: C.indigo,
         theory: "Ibarra, 1999 \u00B7 2003 \u00B7 Markus & Nurius, 1986 \u00B7 Oyserman, 2015",
-        desc: "How far the person you are becoming feels like you",
+        desc: "How well this step fits who you are and what matters to you",
         questions: [
             { id: 11, text: "This feels like me, not like I\u2019m pretending." },
             { id: 12, text: "Right now, I can actually see myself doing this." },
@@ -582,15 +626,24 @@ function computeScores(responses) {
     };
 }
 const AWARE_FOR = { "<1mo": "less than a month", "1-6mo": "one to six months", "6-12mo": "six to twelve months", "1yr+": "over a year" };
-const TRIED = { "never": "you haven\u2019t tried to act on it so far", "1-2": "you\u2019ve tried to act on it once or twice", "3-5": "you\u2019ve tried to act on it three to five times", "6+": "you\u2019ve tried to act on it six or more times" };
-// Only two groups get a question here: people who keep trying, and people who have waited over a year without trying.
-function historyQuestion(c2, c3) {
-    if (c3 === "3-5" || c3 === "6+")
-        return "What happened the last time you tried?";
-    if (c2 === "1yr+" && c3 === "never")
-        return "How much does this move still matter to you?";
-    return null;
-}
+const GOT_TO = [
+    ["unclear", "Still working out what I want", "you\u2019re still working out what you want"],
+    ["deciding", "Deciding whether to do it", "you\u2019re deciding whether to do it"],
+    ["decided", "I\u2019ve decided, but haven\u2019t started", "you\u2019ve decided to do it but haven\u2019t started"],
+    ["stall", "I start, then stop", "you\u2019ve been starting, then stopping"],
+    ["trying", "I\u2019m trying, without the result I want", "you\u2019re already trying, without the result you want"],
+    ["waiting", "Waiting on someone or something", "you\u2019re waiting on someone or something"],
+];
+// Asked after the 23 statements, so it can't sway them. The last value is the matching area, if there is one.
+const STOPPING = [
+    ["doubt", "I doubt I could do it", "se"],
+    ["lose", "What I might lose", "ps"],
+    ["fit", "I\u2019m not sure it\u2019s right for me", "ia"],
+    ["room", "Time, energy or support", "rr"],
+    ["start", "I don\u2019t know how to start", null],
+    ["outside", "Something outside my control", null],
+    ["unsure", "I\u2019m not sure", null],
+];
 // ─── STATE / REDUCER ───────────────────────────────────────────────────────────
 const INITIAL = {
     step: 0,
@@ -687,8 +740,8 @@ function clearSession() {
 const RESULTS_HASH = "#results?";
 const CTX_OPTIONS = {
     c2: ["<1mo", "1-6mo", "6-12mo", "1yr+"],
-    c3: ["never", "1-2", "3-5", "6+"],
-    c4: ["adjust", "shift", "transition", "reinvention"],
+    c3: GOT_TO.map(o => o[0]),
+    c4: STOPPING.map(o => o[0]),
 };
 function makeResultsLink(state) {
     let answers = "";
@@ -817,10 +870,11 @@ function Toast({ message, onDone }) {
     return React.createElement("div", { className: "g-toast" }, message);
 }
 // ─── TOP NAV ───────────────────────────────────────────────────────────────────
-function TopNav({ step }) {
+function TopNav({ step, responses, stopping }) {
+    const done = Object.keys(responses).length;
     const steps = ["Context", "Belief", "Risk", "Identity", "Capacity"];
     const activeLabel = step >= 1 && step <= 5 ? steps[step - 1] : "";
-    const pct = step === 0 ? 0 : step >= 7 ? 100 : Math.round((Math.min(step, 5) / 5) * 100);
+    const pct = step === 0 ? 0 : step >= 7 ? 100 : Math.round((done / 24) * 100);
     var isWarm = step === 0 || (step === 7);
     return (React.createElement("div", { style: { position: "sticky", top: 0, zIndex: 100,
             background: isWarm ? "rgba(245,240,232,0.96)" : "rgba(26,31,61,0.96)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
@@ -836,7 +890,7 @@ function TopNav({ step }) {
             React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 5 } },
                 activeLabel && React.createElement("span", { style: { fontSize: 11, color: C.dim, paddingRight: 6, borderRight: `1px solid ${C.border}`, marginRight: 6 } }, activeLabel),
                 React.createElement("span", { "data-progress": "", style: { fontSize: 11, color: C.mint, fontWeight: 700, letterSpacing: "0.03em" } },
-                    `${step} of 5`)),
+                    step === 1 ? "3 quick questions first" : done === 23 ? (stopping ? "All done" : "23 done \u00B7 1 question left") : `${done} of 23`)),
             React.createElement("div", { style: { height: 4, background: C.border, borderRadius: 2 } },
                 React.createElement("div", { style: { height: "100%", background: C.mint, borderRadius: 2,
                         width: `${pct}%`, transition: "width 0.4s ease" } }))))));
@@ -976,7 +1030,7 @@ function ScreenLanding({ dispatch }) {
         ),
         React.createElement("p", { className: "g-fu g-d3", style: {
             fontSize: 13, color: CW.muted, marginBottom: 36
-        } }, "Free. No account. About five minutes."),
+        } }, "3 quick questions about your move, 23 statements to rate and 1 final question. About five minutes. Free, no account."),
         React.createElement("div", { className: "g-fu g-d3", style: {
             maxWidth: 560, margin: "0 auto 36px", display: "flex",
             flexDirection: "column", gap: 0, borderBottom: "1px solid " + CW.border
@@ -1047,8 +1101,6 @@ function ScreenContext({ ctx, ctxErrors, dispatch }) {
             errors.c2 = true;
         if (!ctx.c3)
             errors.c3 = true;
-        if (!ctx.c4)
-            errors.c4 = true;
         if (Object.keys(errors).length > 0) {
             dispatch({ type: "CTX_ERRORS", errors });
             return;
@@ -1056,14 +1108,14 @@ function ScreenContext({ ctx, ctxErrors, dispatch }) {
         dispatch({ type: "SET_CTX", patch: { c1: localC1 } });
         dispatch({ type: "SET_STEP", step: 2 });
     };
-    const isValid = charCount >= 20 && wordCount >= 4 && ctx.c2 && ctx.c3 && ctx.c4;
+    const isValid = charCount >= 20 && wordCount >= 4 && ctx.c2 && ctx.c3;
     return (React.createElement("div", { style: { maxWidth: 680, margin: "0 auto", padding: "40px 24px 80px" } },
         React.createElement("div", { className: "g-fu", style: { marginBottom: 32 } },
             React.createElement("p", { style: { fontSize: 11, fontWeight: 700, letterSpacing: "0.1em",
                     color: C.mint, textTransform: "uppercase", marginBottom: 16 } }, "Context"),
             React.createElement("h2", { id: "ctx-q", style: { fontFamily: "Instrument Serif, Georgia, serif", fontSize: 28,
                     color: C.text, marginBottom: 8 } }, "What\u2019s the career move you feel stuck on?"),
-            React.createElement("p", { id: "ctx-hint", style: { fontSize: 14, color: C.muted, lineHeight: 1.6, marginBottom: 32 } }, "Think bigger than one task, smaller than a life plan. Name the actual step you know you should be taking but aren\u2019t.")),
+            React.createElement("p", { id: "ctx-hint", style: { fontSize: 14, color: C.muted, lineHeight: 1.6, marginBottom: 32 } }, "Think bigger than one task, smaller than a life plan. It can be something you haven\u2019t started, or something you\u2019re already working on.")),
         React.createElement("div", { className: "g-card g-fu g-d1", style: { display: "flex", flexDirection: "column", gap: 28 } },
             React.createElement("div", null,
                 React.createElement("textarea", { id: "ctx-c1", "aria-labelledby": "ctx-q", "aria-describedby": "ctx-hint", className: `g-input${ctxErrors.c1 ? " g-err" : ""}`, style: { minHeight: 90 }, value: localC1, placeholder: "In your own words\u2026", onChange: e => {
@@ -1090,15 +1142,10 @@ function ScreenContext({ ctx, ctxErrors, dispatch }) {
                 React.createElement("div", { role: "group", "aria-labelledby": "lbl-c2", style: { display: "flex", flexWrap: "wrap", gap: 8 } }, [["<1mo", "Less than 1 month"], ["1-6mo", "1–6 months"], ["6-12mo", "6–12 months"], ["1yr+", "Over a year"]].map(([v, l]) => (React.createElement("button", { key: v, className: `g-pill${ctx.c2 === v ? " sel" : ""}`, "aria-pressed": ctx.c2 === v, onClick: () => dispatch({ type: "SET_CTX", patch: { c2: v } }) }, l)))),
                 ctxErrors.c2 && React.createElement("p", { style: { fontSize: 12, color: C.red, marginTop: 6 } }, "Please select one")),
             React.createElement("div", { className: charCount >= 20 && wordCount >= 4 ? "g-ctx-extra visible" : "g-ctx-extra hidden" },
-                React.createElement("p", { id: "lbl-c3", style: { display: "block", fontSize: 13, fontWeight: 600,
-                        color: C.muted, marginBottom: 12 } }, "How many times have you tried to act on it?"),
-                React.createElement("div", { role: "group", "aria-labelledby": "lbl-c3", style: { display: "flex", flexWrap: "wrap", gap: 8 } }, [["never", "Never"], ["1-2", "Once or twice"], ["3-5", "Three to five times"], ["6+", "Six or more times"]].map(([v, l]) => (React.createElement("button", { key: v, className: `g-pill${ctx.c3 === v ? " sel" : ""}`, "aria-pressed": ctx.c3 === v, onClick: () => dispatch({ type: "SET_CTX", patch: { c3: v } }) }, l)))),
-                ctxErrors.c3 && React.createElement("p", { style: { fontSize: 12, color: C.red, marginTop: 6 } }, "Please select one")),
-            React.createElement("div", null,
-                React.createElement("p", { id: "lbl-c4", style: { display: "block", fontSize: 13, fontWeight: 600,
-                        color: C.muted, marginBottom: 12 } }, "The scale of this career step is:"),
-                React.createElement("div", { role: "group", "aria-labelledby": "lbl-c4", style: { display: "flex", flexWrap: "wrap", gap: 8 } }, [["adjust", "A small adjustment"], ["shift", "A moderate shift"], ["transition", "A significant transition"], ["reinvention", "A complete reinvention"]].map(([v, l]) => (React.createElement("button", { key: v, className: `g-pill${ctx.c4 === v ? " sel" : ""}`, "aria-pressed": ctx.c4 === v, onClick: () => dispatch({ type: "SET_CTX", patch: { c4: v } }) }, l)))),
-                ctxErrors.c4 && React.createElement("p", { style: { fontSize: 12, color: C.red, marginTop: 6 } }, "Please select one")))),
+                React.createElement("p", { id: "lbl-c3", style: { display: "block", marginTop: 28, fontSize: 13, fontWeight: 600,
+                        color: C.muted, marginBottom: 12 } }, "Where have you got to?"),
+                React.createElement("div", { role: "group", "aria-labelledby": "lbl-c3", style: { display: "flex", flexWrap: "wrap", gap: 8 } }, GOT_TO.map(([v, l]) => (React.createElement("button", { key: v, className: `g-pill${ctx.c3 === v ? " sel" : ""}`, "aria-pressed": ctx.c3 === v, onClick: () => dispatch({ type: "SET_CTX", patch: { c3: v } }) }, l)))),
+                ctxErrors.c3 && React.createElement("p", { style: { fontSize: 12, color: C.red, marginTop: 6 } }, "Please select one")))),
         React.createElement("div", { style: { display: "flex", justifyContent: "flex-end", marginTop: 24 } },
             React.createElement("button", { className: "g-btn-p", disabled: !isValid, onClick: handleNext }, "Continue \u2192 Capability Belief"))));
 }
@@ -1113,15 +1160,14 @@ function LikertButtons({ qid, value, dimColor, onChange, isMobile, labelId }) {
             [1, 2, 3, 4, 5].map(v => (React.createElement("div", { key: v, role: "button", tabIndex: 0, "aria-label": `${v} - ${ariaLabels[v-1]}`, "aria-pressed": value === v, className: `g-mc${value === v ? " sel" : ""}`, style: { "--dc": btnFor(dimColor).bg, "--dcf": btnFor(dimColor).fg }, onClick: () => onChange(qid, v), onKeyDown: e => (e.key === "Enter" || e.key === " ") && onChange(qid, v) }, v)))),
             React.createElement("div", { className: "g-mob-cap", "aria-hidden": "true" }, React.createElement("span", { className: "g-mex" }, "Strongly disagree"), React.createElement("span", { className: "g-mex" }, "Strongly agree"))));
 }
-function ScreenSection({ section, stepIdx, responses, dispatch, isMobile }) {
+function ScreenSection({ section, stepIdx, responses, stopping, dispatch, isMobile }) {
     const answered = section.questions.filter(q => responses[q.id] != null).length;
-    const allAnswered = answered === section.questions.length;
+    const isLast = stepIdx === 3;
+    const allAnswered = answered === section.questions.length && (!isLast || !!stopping);
     const nextSection = stepIdx < 3 ? SECTIONS[stepIdx + 1] : null;
     const scrollToFirst = () => {
         const first = section.questions.find(q => responses[q.id] == null);
-        if (!first)
-            return;
-        const el = document.getElementById(`q-${first.id}`);
+        const el = document.getElementById(first ? `q-${first.id}` : "q-stopping");
         if (el)
             el.scrollIntoView({ behavior: "smooth", block: "center" });
     };
@@ -1173,13 +1219,17 @@ function ScreenSection({ section, stepIdx, responses, dispatch, isMobile }) {
                             const el = document.getElementById(`q-${nextUnanswered.id}`);
                             if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
                         } else {
-                            // All answered — scroll to Next button
-                            const btn = document.getElementById("section-next-btn");
+                            // All answered — scroll to the last question, or the Next button
+                            const btn = document.getElementById(isLast ? "q-stopping" : "section-next-btn");
                             if (btn) btn.scrollIntoView({ behavior: "smooth", block: "nearest" });
                         }
                     }, 200);
                 }, isMobile: isMobile })));
         })),
+        isLast && React.createElement("div", { id: "q-stopping", className: "g-card", style: { marginTop: 14 } },
+            React.createElement("p", { id: "lbl-stopping", style: { fontSize: 16, color: C.text, lineHeight: 1.5, marginBottom: 14 } }, "Last one. What would you say is stopping you?"),
+            React.createElement("div", { role: "group", "aria-labelledby": "lbl-stopping", style: { display: "flex", flexWrap: "wrap", gap: 8 } },
+                STOPPING.map(([v, l]) => React.createElement("button", { key: v, className: `g-pill${stopping === v ? " sel" : ""}`, "aria-pressed": stopping === v, onClick: () => dispatch({ type: "SET_CTX", patch: { c4: v } }) }, l)))),
         React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 24 } },
             React.createElement("button", { className: "g-btn-g", onClick: () => dispatch({ type: "SET_STEP", step: stepIdx + 1 }) }, "\u2190 Back"),
             React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 16, marginTop: 8 } },
@@ -1187,7 +1237,7 @@ function ScreenSection({ section, stepIdx, responses, dispatch, isMobile }) {
                         fontWeight: allAnswered ? 600 : 400, transition: "all 0.3s" } },
                     allAnswered 
                         ? "\u2713 All answered" 
-                        : `${answered} of ${section.questions.length}`),
+                        : answered === section.questions.length ? "1 question left" : `${answered} of ${section.questions.length}`),
                 React.createElement("button", { id: "section-next-btn", className: allAnswered ? "g-btn-p g-pg" : "g-btn-p", onClick: handleNext, style: allAnswered ? { transform: "none" } : {} }, stepIdx < 3 ? `Continue \u2192 ${nextSection ? nextSection.label : ""}` : "See my results \u2192")))));
 }
 // ─── SCREEN 6: EMAIL CAPTURE ────────────────────────────────────────────────────
@@ -1271,14 +1321,11 @@ function SessionOption() {
         React.createElement("a", { href: trackedUrl(SESSION_URL), target: "_blank", rel: "noopener noreferrer",
             style: { ...CTA_BTN, background: "transparent", color: "#FFFFFF", border: "1.5px solid #FFFFFF" } }, "Book a session \u2192"));
 }
-function NextSteps({ primary, archColor }) {
+function NextSteps({ primary, archColor, notWanted }) {
     const cta = CTA_DATA[primary];
     if (!cta) return null;
     return React.createElement(React.Fragment, null,
-        React.createElement("div", { className: "g-fu g-d4", style: CARD },
-            React.createElement("h2", { style: { ...T.h2, marginBottom: 8 } }, "What that might mean"),
-            React.createElement("p", { style: T.body }, cta.reframe)),
-        cta.workbookAvailable && React.createElement("div", { id: "workbook-offer", className: "g-fu g-d4", style: { ...CARD, background: "#FFFFFF", border: "2px solid " + archColor } },
+        cta.workbookAvailable && !notWanted && React.createElement("div", { id: "workbook-offer", className: "g-fu g-d4", style: { ...CARD, background: "#FFFFFF", border: "2px solid " + archColor } },
             React.createElement("p", { style: { ...T.small, marginBottom: 4 } }, "Your next step \u00B7 \u00A39.99"),
             React.createElement("h2", { style: { ...T.h2, marginBottom: 8 } }, cta.workbookTitle),
             React.createElement("p", { style: { ...T.body, marginBottom: 20 } }, WORKBOOK_LINE[primary]),
@@ -1286,8 +1333,8 @@ function NextSteps({ primary, archColor }) {
         React.createElement(SessionOption, null),
         React.createElement(AboutJoe, { onResults: true }));
 }
-function NoPatternNextSteps({ lowDims, noneLow }) {
-    const chooser = !noneLow && React.createElement("div", { className: "g-fu g-d4", style: CARD },
+function NoPatternNextSteps({ lowDims, noneLow, notWanted }) {
+    const chooser = !noneLow && !notWanted && React.createElement("div", { className: "g-fu g-d4", style: CARD },
         React.createElement("h2", { style: { ...T.h2, marginBottom: 8 } }, "Where to start"),
         React.createElement("p", { style: { ...T.body, marginBottom: 16 } }, "Your lowest areas each have a workbook. Pick the one that sounds most like you."),
         React.createElement("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" } },
@@ -1304,6 +1351,7 @@ function NoPatternNextSteps({ lowDims, noneLow }) {
 function ScreenResults({ state, dispatch }) {
     const { scores, ctx } = state;
     const [archetypeVisible, setArchetypeVisible] = useState(false);
+    const [tomorrow, setTomorrow] = useState("");
     const bookingSectionRef = useRef(null);
     const handleShare = () => {
         const shareLow = ["se", "ps", "ia", "rr"].filter(k => scores[k] < 5).sort((a, b) => scores[a] - scores[b]);
@@ -1333,7 +1381,8 @@ function ScreenResults({ state, dispatch }) {
     const noPattern = selectPattern(scores) === "P8";
     const lowDims = ["se", "ps", "ia", "rr"].filter(k => scores[k] < 5).sort((a, b) => scores[a] - scores[b]);
     const noneLow = lowDims.length === 0;
-    const npCopy = noneLow ? (scores.eb < 3 ? NO_PATTERN_COPY.around : NO_PATTERN_COPY.clear) : lowAreasCopy(lowDims, scores);
+    const gotTo = GOT_TO.find(o => o[0] === ctx.c3);
+    const npCopy = noneLow ? (scores.eb < 3 ? NO_PATTERN_COPY.around : clearlyLowest(scores) ? { title: "Nothing came out low. " + DIM_LABEL[primary] + " was your lowest area.", body: "The other three came out clearly higher, so it may be the place to start looking." } : NO_PATTERN_COPY.clear) : lowAreasCopy(lowDims, scores);
     const arch = noPattern ? { label: noneLow ? "No single pattern" : npCopy.names, color: CW.text, insight: npCopy.body } : ARCHETYPES[primary];
     const secArch = secondary && !noPattern ? ARCHETYPES[secondary] : null;
     const saveLink = () => {
@@ -1376,22 +1425,15 @@ function ScreenResults({ state, dispatch }) {
                 React.createElement(SVGRadar, { data: radarData, color: noPattern ? "#F5F0E8" : arch.color, lowDims: lowDims })),
             React.createElement("p", { style: { ...T.small, color: "#C9CAD6", maxWidth: 460, margin: "12px auto 0", padding: "0 10px" } },
                 "About this move: \u201C" + ctx.c1 + "\u201D"),
-            AWARE_FOR[ctx.c2] && TRIED[ctx.c3] && React.createElement("p", { style: { ...T.small, color: "#C9CAD6", maxWidth: 460, margin: "8px auto 0", padding: "0 10px" } },
-                "You\u2019ve been aware of this for " + AWARE_FOR[ctx.c2] + ", and " + TRIED[ctx.c3] + "."),
-            historyQuestion(ctx.c2, ctx.c3) && React.createElement("p", { style: { ...T.body, fontWeight: 600, color: "#F5F0E8", maxWidth: 460, margin: "8px auto 0", padding: "0 10px" } },
-                historyQuestion(ctx.c2, ctx.c3))),
-        React.createElement(WhyThisResult, { responses: state.responses, lowDims: lowDims, lowest: primary, named: !noPattern, color: arch.color }),
-        React.createElement(ScoreMeanings, { scores: scores }),
-        !noneLow && scores.eb !== undefined && scores.eb < 3 && React.createElement("div", { className: "g-fu g-d3 g-eb-flag", style: { marginBottom: 16, borderRadius: 16, padding: "20px" } },
+            AWARE_FOR[ctx.c2] && gotTo && React.createElement("p", { style: { ...T.small, color: "#C9CAD6", maxWidth: 460, margin: "8px auto 0", padding: "0 10px" } },
+                "You\u2019ve been aware of this for " + AWARE_FOR[ctx.c2] + ", and " + gotTo[2] + ".")),
+        (state.responses[22] <= 2 || (!noneLow && scores.eb < 3)) && React.createElement("div", { className: "g-fu g-d3 g-eb-flag", style: { marginBottom: 16, borderRadius: 16, padding: "20px" } },
             React.createElement("h3", { style: { ...T.h3, marginBottom: 4 } }, "Something worth naming first"),
             React.createElement("p", { style: T.body },
                 "Some of your answers suggest access, opportunity or other circumstances may be making this harder. These questions focus on what\u2019s going on for you personally, so they can\u2019t fully capture that. Read the suggestions below with that in mind.")),
-        (ctx.c4 === "transition" || ctx.c4 === "reinvention") && (scores.se >= 5.0 && scores.se <= 6.5 || scores.ps >= 5.0 && scores.ps <= 6.5 || scores.ia >= 5.0 && scores.ia <= 6.5 || scores.rr >= 5.0 && scores.rr <= 6.5) && React.createElement("div", { className: "g-fu", style: CARD },
-            React.createElement("p", { style: T.body },
-                React.createElement("strong", { style: { color: CW.text } }, "Note: "),
-                "You indicated this is a ",
-                ctx.c4 === "reinvention" ? "complete reinvention" : "significant transition",
-                ". Bigger moves tend to ask more of you, so a middling score may matter more here than it would for a small adjustment.")),
+        React.createElement(WhyThisResult, { responses: state.responses, scores: scores, stopping: ctx.c4, lowDims: lowDims, lowest: primary, named: !noPattern, color: arch.color }),
+        React.createElement(TomorrowQuestion, { value: tomorrow, gotTo: ctx.c3, onPick: setTomorrow }),
+        React.createElement(ScoreMeanings, { scores: scores, responses: state.responses }),
         oe < 5 && React.createElement("div", { className: "g-fu g-d3", style: CARD },
             React.createElement("p", { style: T.body },
                 "One thing in your answers worth noting: part of what\u2019s holding you back may be uncertainty about whether this move will get you the result you want.")),
@@ -1401,8 +1443,8 @@ function ScreenResults({ state, dispatch }) {
             React.createElement("p", { style: T.body }, "This area also came out on the low side. Keep it in view alongside the first.")),
         React.createElement("div", { ref: bookingSectionRef },
             noPattern
-                ? React.createElement(NoPatternNextSteps, { lowDims: lowDims, noneLow: noneLow })
-                : React.createElement(NextSteps, { primary: primary, archColor: arch.color })),
+                ? React.createElement(NoPatternNextSteps, { lowDims: lowDims, noneLow: noneLow, notWanted: tomorrow === "no" })
+                : React.createElement(NextSteps, { primary: primary, archColor: arch.color, notWanted: tomorrow === "no" })),
         React.createElement("div", { className: "g-fu g-d4", style: CARD },
             React.createElement("h2", { style: { ...T.h2, marginBottom: 16 } }, "Keep a copy of your results"),
             React.createElement("button", { className: "g-btn-s", onClick: function() { window.print(); },
@@ -1429,7 +1471,7 @@ function ScreenResults({ state, dispatch }) {
         React.createElement("div", { style: { textAlign: "center", marginBottom: 8 } }, React.createElement("p", { style: { ...T.small, marginTop: 8 } }, React.createElement("a", { href: "privacy.html", style: { color: CW.muted, textDecoration: "underline" } }, "Privacy"))),
         React.createElement("div", { style: { textAlign: "center" } },
             React.createElement("button", { onClick: () => { clearSession(); clearResultsLink(); dispatch({ type: "RETAKE" }); }, style: { background: "none", border: "none", fontFamily: "inherit", fontSize: 14, color: CW.muted, cursor: "pointer", textDecoration: "none", letterSpacing: "0.02em" } }, "\u2190 Retake from the start")),
-        !noPattern && React.createElement(StickyBookingCTA, { primary: primary, primaryColor: arch.color, targetRef: bookingSectionRef })));
+        !noPattern && tomorrow !== "no" && React.createElement(StickyBookingCTA, { primary: primary, primaryColor: arch.color, targetRef: bookingSectionRef })));
 }
 // ─── ROOT ──────────────────────────────────────────────────────────────────────
 function GAPProfile() {
@@ -1481,7 +1523,7 @@ function GAPProfile() {
     const sectionIdx = state.step >= 2 && state.step <= 5 ? state.step - 2 : -1;
     var rootWarm = state.step === 0 || (state.step === 7 && state.processingComplete);
     return (React.createElement("div", { style: { minHeight: "100vh", background: rootWarm ? CW.bg : C.ink, fontFamily: "'DM Sans', sans-serif", transition: "background 0.3s ease" } },
-        React.createElement(TopNav, { step: state.step }),
+        React.createElement(TopNav, { step: state.step, responses: state.responses, stopping: state.ctx.c4 }),
         state.resumeBannerVisible && (React.createElement("div", { style: { background: C.surf2, borderBottom: `1px solid ${C.border}`,
                 padding: "12px 24px", display: "flex", alignItems: "center",
                 justifyContent: "center", gap: 16 } },
@@ -1503,6 +1545,7 @@ function GAPProfile() {
         section: SECTIONS[sectionIdx],
         stepIdx: sectionIdx,
         responses: state.responses,
+        stopping: state.ctx.c4,
         dispatch: dispatch,
         isMobile: isMobile
     })
