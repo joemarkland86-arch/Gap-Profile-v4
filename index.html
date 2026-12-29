@@ -56,15 +56,15 @@
     (function () {
       const key = 'gap-analytics-choice';
       const panel = document.getElementById('analytics-choice');
-      let frame, layer, pending = [];
+      let frame, sendEvent, pending = [];
       window.gapEvent = function (event) {
         if (!frame) return;
-        if (layer) layer.push({event});
+        if (sendEvent) sendEvent(event);
         else pending.push(event);
       };
       window.gapMetricsReady = function (source) {
         if (!frame || source !== frame.contentWindow) return;
-        layer = source.dataLayer;
+        sendEvent = source.sendGapEvent;
         pending.forEach(window.gapEvent);
         pending = [];
       };
@@ -79,7 +79,7 @@
           document.body.appendChild(frame);
         } else if (!allowed) {
           if (frame) frame.remove();
-          frame = layer = null;
+          frame = sendEvent = null;
           pending = [];
           try {
             for (const pair of document.cookie.split(';')) {
