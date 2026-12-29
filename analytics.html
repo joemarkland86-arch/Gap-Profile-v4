@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.googletagmanager.com; connect-src https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; img-src https://*.google-analytics.com https://*.googletagmanager.com">
+<title>GAP Profile</title>
+</head>
+<body>
+<script>
+// Keep automatic page, form and outbound-link measurements off the quiz document.
+if (parent !== window && parent.location.origin === location.origin && parent.document.getElementById('gap-metrics') === frameElement) {
+    window.dataLayer = [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('consent', 'default', {
+        analytics_storage: 'granted', ad_storage: 'denied',
+        ad_user_data: 'denied', ad_personalization: 'denied'
+    });
+    gtag('set', { page_location: location.origin + '/', page_referrer: '' });
+    dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-T2V7TQ9G';
+    document.head.appendChild(script);
+    parent.gapMetricsReady(window);
+}
+</script>
+</body>
+</html>
