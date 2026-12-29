@@ -18,7 +18,12 @@ if (parent !== window && parent.location.origin === location.origin && parent.do
         ad_user_data: 'denied', ad_personalization: 'denied'
     });
     gtag('set', { page_location: location.origin + '/', page_referrer: '' });
-    dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
+    gtag('js', new Date());
+    window.sendGapEvent = function (name) {
+        if (['assessment_start', 'assessment_complete', 'workbook_click', 'coaching_click'].includes(name)) {
+            gtag('event', name);
+        }
+    };
     const script = document.createElement('script');
     script.async = true;
     script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-T2V7TQ9G';
